@@ -2,6 +2,8 @@ import * as T from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'; import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'; import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'; import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'; import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { criarBoneco, pose, aplicar, desenharTela } from './boneco.js'; import { Palco } from './palco.js'; import { Efeitos } from './efeitos.js'; import { Personagem, MED } from './personagem.js'; import { Anime, fundoAnime, jatoAnime } from './anime.js'; import { Abertura } from './abertura.js'; import { DADOS as D } from '../sim/sim.js';
 const GOLPE_RAPIDO = new Set(['golpe', 'mergulho', 'lancado', 'golpeAr']), sv = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); };
+// peças pequenas demais para fazer falta na sombra e no reflexo do chão
+const MIUDEZA = /dente|lingua|olho|palpebra|lente|rebite|ilhos|cadarco|haste/;
 export class Cena {
   constructor(tela) {
     const r = this.r = new T.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__captura }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.0;
@@ -17,7 +19,7 @@ export class Cena {
   }
   montar() { const r = this.r, q = this.qual; this.comp?.dispose(); const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: [0, 2, 4][q] }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new RenderPass(this.s, this.cam)); this.bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.34, 0.45, 0.98); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass()); this.comp.addPass(this.pos); this.sol.shadow.mapSize.setScalar(q === 2 ? 2048 : 1024); this.sol.shadow.map?.dispose(); this.sol.shadow.map = null; const k = [256, 384, 640][q]; this.palco.refl.rt.setSize(k, Math.round(k * 0.5625)); if (this.w) this.tamanho(this.w, this.h, this.dpr); }
   // prepara de antemão os materiais que só aparecem no golpe, para a primeira batida não engasgar
-  aquecer() { const v = []; this.s.traverse((o) => { if (!o.visible) { v.push(o); o.visible = true; } }); for (const m of [1, 2, 0]) { this.anime.usar(m); this.r.compile(this.s, this.cam); } for (const o of v) o.visible = false; this.anime.usar(0); }
+  aquecer() { const v = []; this.s.traverse((o) => { if (!o.visible) { v.push(o); o.visible = true; } }); for (const m of [1, 2, 0]) { this.anime.usar(m); this.r.compile(this.s, this.cam); } const alvo = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType }), antes = this.r.getRenderTarget(); this.r.setRenderTarget(alvo); this.r.render(this.s, this.cam); this.r.setRenderTarget(antes); alvo.dispose(); for (const o of v) o.visible = false; this.anime.usar(0); }
   // desce a resolução um pouco por vez. Devolve false quando não há mais o que descer
   aliviar(maisUm) {
     this.escala = (this.escala || 1) * 0.85; let vai = true, monta = false;
@@ -30,7 +32,7 @@ export class Cena {
   tamanho(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; // teto de pontos por quadro: em tela grande de alta densidade, desenhar tudo custaria várias vezes Full HD
     const p = Math.max(0.4, Math.min(dpr, Math.sqrt([0.75e6, 1.4e6, 2.1e6][this.qual] / (w * h))) * (this.fixa ? 1 : this.escala || 1)); this.r.setPixelRatio(p); this.r.setSize(w, h, false); this.comp.setPixelRatio(p); this.comp.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.pos.uniforms.a.value = w / h; }
   // troca o boneco pelo modelo final. Se o arquivo falhar, a luta segue com o boneco
-  vestir(q, gltf) { const p = new Personagem(this.b[q], gltf, MED[q]); (this.pers ||= {})[q] = p; this.anime.incluir(p.giro); return p; }
+  vestir(q, gltf) { const p = new Personagem(this.b[q], gltf, MED[q]); (this.pers ||= {})[q] = p; this.cam.layers.enable(1); p.grupo.traverse((o) => { if (o.isMesh && MIUDEZA.test(o.name)) { o.castShadow = false; o.layers.set(1); } }); this.anime.incluir(p.giro); return p; }
   reiniciar(partida = true) { this.v0 = null; this.fx.limpar(partida); this.quadro = null; this.contorno = 0; }
   evento(k, l) {
     this.fx.evento(k, l); if (k.tipo === 'acerto') this.ultimo = k;
