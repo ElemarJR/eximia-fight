@@ -32,7 +32,7 @@ export class Abertura {
     R.e = { x: corte ? 4 : XE, y: 0 }; R.f = { x: corte ? 12 : XF, y: 0 };
     const calmoE = P({ qy: 0.72, tr: 2, bD: 6, aD: 14, bE: -4, aE: 12, pD: 7, cD: -6, pE: -8, cE: -6, mk: 80, cab: -2 }), baixo = P({ qy: 0.45, tr: 30, cab: -22, bD: 26, aD: 70, bE: 30, aE: 50, pD: 62, cD: -92, pE: -6, cE: -78, mk: 70 }), corre = P({ qy: 0.56, tr: 62, cab: -46, bD: -70, aD: 60, bE: 70, aE: 50, pD: 78, cD: -70, pE: -74, cE: -16, mk: 120 });
     const braco = P({ qy: 0.72, tr: 0, bD: -4, aD: 34, bE: 10, aE: 70, pD: 8, pE: -10, lx: 0.1, ly: 0.26, la: 78, lt: -90 }), gira = P({ qy: 0.68, tr: -8, bD: 60, aD: 40, bE: 20, aE: 80, pD: 18, cD: -12, pE: -18, lx: 0.36, ly: 0.36, la: 24, lt: -90 }), aberto = P({ qy: 0.71, tr: 4, bD: 46, aD: 58, bE: 46, aE: 58, pD: 9, pE: -11, lx: 0.38, ly: 0.24, la: 2, lt: 8, cab: 6 });
-    R.pf = t < M.lado ? braco : t < M.abre ? gira : aberto; R.pe = calmoE;
+    R.pf = t < M.lado ? braco : t < M.abre ? gira : aberto; R.pe = calmoE; R.caraE = 'riso'; R.caraF = t > M.abre ? 'riso' : 'briga';
     if (t > M.lado && t < M.abre + 0.1) R.giroF = Math.PI * 2 * sv(faixa(t, M.lado, M.abre + 0.1));
     R.risco = sv(faixa(t, 0.7, 1.05)) * (1 - sv(faixa(t, M.abre + 0.1, M.abre + 0.55))); R.luz = sv(faixa(t, M.abre, M.abre + 0.25));
     if (!corte) { // do alto, desce em curva até a vista lateral
@@ -40,7 +40,7 @@ export class Abertura {
       R.cam.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(m, 2 * u * k).addScaledVector(b, k * k); R.alvo.set(8.1 - 0.1 * k, 0.2 + 1.35 * k, 0.6 * u); R.fov = 40 - 10 * k; R.quente = 1 - sv(faixa(t, M.mergulho, M.lado - 0.1));
     } else { // atrás do Elemarzinho, câmera baixa: ele se agacha e arranca
       const q = t - M.corte, ar = faixa(t, M.arranca, DURA), an = 2.6 * ar * ar; R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre, { ...corre, pD: -74, cD: -16, pE: 78, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
-      R.cam.set(4 - 1.75 + an * 0.9, 0.5 + 0.08 * ar, 1.5 - 0.2 * ar); R.alvo.set(9.6, 1.5 - 0.35 * ar, -1.9); R.fov = 50 + 10 * ar; R.lado = 1; R.tr = R.vel * 0.03;
+      R.cam.set(4 - 1.75 + an * 0.9, 0.5 + 0.08 * ar, 1.5 - 0.2 * ar); R.alvo.set(9.6, 1.5 - 0.35 * ar, -1.9); R.fov = 50 + 10 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
     }
     return R;
   }

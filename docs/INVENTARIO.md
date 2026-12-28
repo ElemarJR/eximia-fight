@@ -12,7 +12,8 @@
 | Telão | Redesenhado em vetor por código, a partir da arte de palco enviada pelo Elemar | Do Elemar | `src/view/texturas.js` |
 | Madeira, piso, janelas, rachaduras, poeira | Gerados por código | Próprio | `src/view/texturas.js` |
 | Sons e música | Sintetizados por código na hora | Próprio | `src/view/som.js` |
-| Modelos dos personagens | Em produção em outras conversas | Do Elemar | Ainda não entraram |
+| Modelo do Elemarzinho | [elemarzinho-3d](https://github.com/ElemarJR/elemarzinho-3d), submódulo | Do Elemar | `personagens/`, versão aliviada dentro de `jogar/index.html` |
+| Modelo do Fernandinho | Em produção em outra conversa | Do Elemar | Ainda não entrou |
 | Vídeo de referência e cenas da página | Enviado pelo Elemar | Do Elemar | `assets/` |
 | Vozes | Não há | – | Só entram com arquivos fornecidos |
 

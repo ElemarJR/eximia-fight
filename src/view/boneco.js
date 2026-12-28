@@ -19,12 +19,12 @@ export function criarBoneco(quem) {
     const o = no('braco' + n, J.tronco, 0, 0.46, z * 0.27); o.add(cap(0.075, 0.14, cam)); const ante = no('ante' + n, o, 0, -0.2, 0); ante.add(cap(0.06, 0.18, pele)); const mao = no('mao' + n, ante, 0, -0.24, 0); const mm = new T.Mesh(new T.SphereGeometry(0.078, 14, 12), pele); mm.castShadow = true; mao.add(mm);
     const p = no('perna' + n, J.quadril, 0, -0.03, z * 0.12); p.add(cap(0.105, 0.26, calca)); const can = no('canela' + n, p, 0, -0.31, 0); can.add(cap(0.095, 0.22, calca)); const pe = no('pe' + n, can, 0, -0.3, 0); const s = new T.Mesh(new T.CapsuleGeometry(0.075, 0.13, 6, 12), sap); s.rotation.z = Math.PI / 2; s.position.set(0.05, -0.005, 0); s.castShadow = true; pe.add(s); const so = new T.Mesh(new T.BoxGeometry(0.29, 0.035, 0.15), sola); so.position.set(0.05, -0.065, 0); pe.add(so);
   }
-  if (E) { const m = new T.Group(); J.maoD.add(m); J.marcador = m; const a = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.26, 14), mat(0x141416, { roughness: 0.35 })); m.add(a); for (const [y, h] of [[0.17, 0.1], [-0.16, 0.08]]) { const q = new T.Mesh(new T.CylinderGeometry(0.037, y < 0 ? 0.026 : 0.037, h, 14), mat(0xf59a18, { roughness: 0.35 })); q.position.y = y; m.add(q); } const pt = new T.Mesh(new T.ConeGeometry(0.022, 0.07, 10), mat(0xffb52e, { emissive: 0xff9a00, emissiveIntensity: 0.4 })); pt.position.y = -0.235; pt.rotation.z = Math.PI; m.add(pt); m.scale.setScalar(1.35); J.ponta = pt; }
+  if (E) { const m = new T.Group(); J.maoD.add(m); J.marcador = m; const a = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.26, 14), mat(0x141416, { roughness: 0.35 })); m.add(a); for (const [y, h] of [[0.17, 0.1], [-0.16, 0.08]]) { const q = new T.Mesh(new T.CylinderGeometry(0.037, y < 0 ? 0.026 : 0.037, h, 14), mat(0xf59a18, { roughness: 0.35 })); q.position.y = y; m.add(q); } const pt = new T.Mesh(new T.ConeGeometry(0.022, 0.07, 10), mat(0xffb52e, { emissive: 0xff9a00, emissiveIntensity: 0.4 })); pt.position.y = -0.235; pt.rotation.z = Math.PI; m.add(pt); m.scale.setScalar(0.8); J.ponta = pt; }
   else { const m = new T.Group(); J.tronco.add(m); J.laptop = m; const cz = mat(0x9a9ca6, { roughness: 0.35, metalness: 0.5 }); const b = new T.Mesh(new T.BoxGeometry(0.4, 0.03, 0.56), cz); b.castShadow = true; m.add(b); const tp = new T.Group(); tp.position.set(0.2, 0.015, 0); m.add(tp); J.tampa = tp; const t = new T.Mesh(new T.BoxGeometry(0.025, 0.38, 0.56), cz); t.position.y = 0.19; t.castShadow = true; tp.add(t); const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176; const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; const tela = new T.Mesh(new T.PlaneGeometry(0.52, 0.34), new T.MeshBasicMaterial({ map: tx })); tela.position.set(-0.014, 0.19, 0); tela.rotation.y = -Math.PI / 2; tp.add(tela); const tras = new T.Mesh(new T.PlaneGeometry(0.5, 0.32), new T.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0 })); tras.position.set(0.015, 0.19, 0); tras.rotation.y = Math.PI / 2; tp.add(tras); J.tela = { cv, tx, tras }; }
   const atual = {}; return { raiz, corpo, J, atual, quem };
 }
 // ângulos em graus. frente positivo = para a frente do personagem.
-const BASE = { qy: 0.72, inc: 0, giro: 0, tr: 4, cab: 0, bD: 12, aD: 18, bE: -6, aE: 16, pD: 8, cD: -6, pE: -10, cE: -6, arm: 0, lx: 0.36, ly: 0.2, la: 0, lt: 12, mk: 0 };
+const BASE = { qy: 0.72, inc: 0, giro: 0, tr: 4, cab: 0, bD: 12, aD: 18, bE: -6, aE: 16, pD: 8, cD: -6, pE: -10, cE: -6, arm: 0, lx: 0.36, ly: 0.2, la: 0, lt: 12, mk: 0, ty: 0, cy: 0, oD: 7, oE: 9 };
 export const P = (o) => ({ ...BASE, ...o });
 const mix = (a, b, k) => { const r = {}; for (const i in a) r[i] = a[i] + (b[i] - a[i]) * k; return r; };
 const suave = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); };
@@ -33,9 +33,13 @@ export function pose(l, luta, D, tempo, Q) {
   if (Q && Q.qual === 'empurrao') return l.id === 'e' ? P({ qy: 0.66, tr: -30, cab: -20, bD: 96, aD: 30, bE: 70, aE: 40, pD: 58, cD: -24, pE: 18, cE: -62, mk: 20 }) : P({ qy: 0.56, tr: 34, cab: -26, bD: 104, aD: 4, bE: 104, aE: 4, pD: 62, cD: -52, pE: -48, cE: -12, lx: 0.4, ly: 0.74, la: 6, lt: 0 });
   if (Q && Q.qual === 'tela') return l.id === 'e' ? P({ qy: 0.6, tr: -16, cab: -10, bD: 128, aD: 40, bE: 122, aE: 46, pD: 40, cD: -44, pE: -34, cE: -20, mk: 60 }) : P({ qy: 0.58, tr: -10, cab: 6, bD: 88, aD: 6, bE: 88, aE: 6, pD: 48, cD: -40, pE: -42, cE: -14, lx: 0.6, ly: 0.44, la: 2, lt: 0 });
   if (Q) return l.id === 'e' ? P({ qy: 0.6, tr: 34, cab: -26, bD: Q.qual === 'faisca' ? 74 : 58, aD: 6, bE: -60, aE: 50, pD: 56, cD: -50, pE: -46, cE: -14, mk: 70 }) : Q.qual === 'faisca' ? P({ qy: 0.56, tr: -8, cab: 4, bD: 112, aD: 22, bE: 112, aE: 22, pD: 42, cD: -46, pE: -38, cE: -16, lx: 0.44, ly: 0.62, la: 42, lt: -90 }) : P({ qy: 0.6, tr: -24, cab: -14, bD: 74, aD: 10, bE: 74, aE: 10, pD: 40, cD: -36, pE: -30, cE: -30, lx: 0.56, ly: 0.4, la: 4, lt: 4 });
-  const E = l.id === 'e', t = l.t, osc = Math.sin(tempo * 3.2 + (E ? 0 : 1.5)), base = E ? P({ qy: 0.7 + osc * 0.008, tr: 6 + osc, bD: 30, aD: 58, bE: 12, aE: 40, pD: 16, cD: -16, pE: -16, cE: -12, mk: 60 }) : P({ qy: 0.71 + osc * 0.008, tr: 2 + osc, ...LAP, pD: 9, pE: -11 });
+  const E = l.id === 'e', t = l.t, osc = Math.sin(tempo * 3.2 + (E ? 0 : 1.5)), bal = Math.sin(tempo * 6.4), base = E ? P({ qy: 0.675 + bal * 0.011, tr: 9 + osc * 1.6, cab: -5 - osc, bD: 34 + bal * 3, aD: 66 - bal * 4, bE: 26 - bal * 3, aE: 84 + bal * 3, pD: 25 - bal * 1.5, cD: -31 + bal * 3, pE: -17 - bal * 1.5, cE: -25 + bal * 3, mk: 52 + bal * 4, ty: osc * 3 }) : P({ qy: 0.71 + osc * 0.008, tr: 2 + osc, ...LAP, pD: 9, pE: -11 });
   const passo = (v, a) => { const f = l.x * v; return { pD: Math.sin(f) * a, cD: -Math.max(0, Math.cos(f)) * a * 1.3 - 6, pE: -Math.sin(f) * a, cE: -Math.max(0, -Math.cos(f)) * a * 1.3 - 6 }; };
   const arm = (k, a, b, c, p, x) => (t < p ? mix(base, a, suave(t / (p * 0.7))) : t < p + x ? mix(a, b, suave((t - p + 1) / Math.max(2, x * 0.6))) : mix(b, c, suave((t - p - x) / 14)));
+  // comemoração: salta com o marcador no alto, ou ergue o laptop
+  if (luta.fimRound && luta.fimRound.vencedor === l.id && ['parado', 'andar', 'correrPara', 'pouso'].includes(l.est)) {
+    const f = luta.fimRound.t / 30, s = Math.abs(Math.sin(f * 3.3)), i = Math.min(1, f * 2.2); return mix(base, E ? P({ qy: 0.64 + s * 0.13, tr: -5 + s * 3, cab: 5, bD: 146 + s * 14, aD: 14, bE: 58 + s * 26, aE: 104 - s * 24, pD: 18 * (1 - s) + 5, cD: -42 * (1 - s) - 6, pE: -8 * (1 - s) - 5, cE: -36 * (1 - s) - 6, mk: 74 + Math.sin(f * 9.9) * 16, oD: 30, oE: 30, ty: -42 * l.dir, cy: -38 * l.dir }) : P({ qy: 0.69 + s * 0.05, tr: -9, cab: 5, bD: 150 + s * 14, aD: 16, bE: 150 + s * 14, aE: 16, pD: 12, cD: -18, pE: -10, cE: -16, lx: 0.2, ly: 0.98 + s * 0.09, la: 0, lt: 0, cy: 14 }), suave(i));
+  }
   switch (l.est) {
     case 'andar': return { ...base, ...passo(4.6, 26), qy: 0.7 };
     case 'correrPrep': return P({ qy: 0.52, tr: 38, cab: -20, bD: -40, aD: 70, bE: 50, aE: 60, pD: 60, cD: -80, pE: -20, cE: -40, mk: 60 });
@@ -45,27 +49,27 @@ export function pose(l, luta, D, tempo, Q) {
     case 'saltoPrep': return P({ ...(E ? {} : LAP), qy: 0.46, tr: 26, cab: -16, bD: -40, bE: -40, pD: 74, cD: -100, pE: 44, cE: -96, mk: 40 });
     case 'ar': case 'queda': return l.corridaSalto ? P({ tr: 22, cab: -14, bD: 150, aD: 20, bE: 40, aE: 40, pD: 58, cD: -70, pE: -30, cE: -60, mk: 20 }) : P({ ...(E ? { bD: 80, aD: 40, bE: 60 } : LAP), tr: 10, pD: 52, cD: -70, pE: 16, cE: -64, mk: 60 });
     case 'pouso': return { ...base, qy: 0.5, tr: 22, pD: 60, cD: -84, pE: 30, cE: -86 };
-    case 'golpeAr': return t < 5 ? P({ bD: 120, aD: 50, pD: 40, cD: -60, mk: 40 }) : P({ tr: 24, bD: 82, aD: 0, bE: -40, pD: 40, cD: -60, pE: -10, cE: -50, mk: 90 });
-    case 'mergulhoPrep': return P({ tr: -12, cab: 10, bD: 185, aD: 20, bE: 60, aE: 20, pD: 40, cD: -80, pE: -10, cE: -70, mk: 20 });
-    case 'mergulho': return P({ tr: 38, cab: -20, bD: 84, aD: 0, bE: -60, aE: 20, pD: 0, cD: -60, pE: -40, cE: -40, mk: 100, inc: -14 });
+    case 'golpeAr': return t < 5 ? P({ bD: 120, aD: 50, pD: 40, cD: -60, mk: 40 }) : P({ tr: 24, bD: 86, aD: 0, bE: -44, aE: 50, pD: 52, cD: -78, pE: -18, cE: -56, mk: 44, ty: 30, oE: 28 });
+    case 'mergulhoPrep': return P({ tr: -16, cab: 12, bD: 196, aD: 44, bE: 96, aE: 12, pD: 52, cD: -96, pE: 4, cE: -88, mk: 96, ty: -30, oD: 14, oE: 26 });
+    case 'mergulho': return P({ tr: 38, cab: -20, bD: 84, aD: 0, bE: -60, aE: 30, pD: 24, cD: -84, pE: -44, cE: -30, mk: 40, inc: -14, ty: 26, oE: 34 });
     case 'recup': return P({ qy: 0.46, tr: 44, cab: -26, bD: 60, aD: 6, bE: -50, aE: 20, pD: 70, cD: -84, pE: -30, cE: -60, mk: 60 });
     case 'golpe': {
       const g = D.golpes[l.golpe], p = l.prepGolpe;
       switch (l.golpe) {
-        case 'riscar1': return arm(0, P({ tr: -8, bD: -30, aD: 110, bE: 40, aE: 60, pD: 20, pE: -20, mk: 90 }), P({ tr: 18, bD: 86, aD: 2, bE: -40, aE: 40, pD: 36, cD: -26, pE: -28, mk: 90 }), base, p, g.exec);
-        case 'riscar2': return arm(0, P({ tr: 14, bD: 130, aD: 60, bE: 20, pD: 26, pE: -20, mk: 40 }), P({ tr: 26, bD: 58, aD: 4, bE: -50, pD: 40, cD: -30, pE: -32, mk: 90 }), base, p, g.exec);
-        case 'riscar3': return arm(0, P({ qy: 0.56, tr: 6, bD: -50, aD: 60, bE: 60, pD: 50, cD: -60, pE: -10, cE: -40, mk: 60 }), P({ qy: 0.74, tr: -6, bD: 142, aD: 6, bE: -50, pD: 24, pE: -34, mk: 50 }), base, p, g.exec);
-        case 'marcar': return arm(0, P({ qy: 0.66, tr: -22, cab: 12, bD: 196, aD: 46, bE: 60, aE: 20, pD: 26, cD: -10, pE: -26, cE: -30, mk: 10 }), P({ qy: 0.54, tr: 42, cab: -24, bD: 66, aD: 0, bE: -70, aE: 20, pD: 62, cD: -62, pE: -40, cE: -20, mk: 90 }), base, p, g.exec);
+        case 'riscar1': return arm(0, P({ qy: 0.66, tr: -4, bD: -34, aD: 112, bE: 62, aE: 70, pD: 16, cD: -24, pE: -22, cE: -30, mk: 96, ty: -26, oD: 26 }), P({ qy: 0.64, tr: 20, cab: -10, bD: 88, aD: 4, bE: -34, aE: 74, pD: 44, cD: -40, pE: -34, cE: -8, mk: 44, ty: 34, oD: 4, oE: 20 }), base, p, g.exec);
+        case 'riscar2': return arm(0, P({ qy: 0.68, tr: 6, bD: 136, aD: 74, bE: 40, aE: 60, pD: 26, cD: -26, pE: -22, cE: -20, mk: 96, ty: 30, oD: -16 }), P({ qy: 0.6, tr: 28, cab: -16, bD: 62, aD: 4, bE: -46, aE: 60, pD: 50, cD: -52, pE: -36, cE: -10, mk: 46, ty: -14, oD: 34, oE: 22 }), base, p, g.exec);
+        case 'riscar3': return arm(0, P({ qy: 0.5, tr: 24, cab: -14, bD: -46, aD: 50, bE: 70, aE: 60, pD: 66, cD: -86, pE: 4, cE: -76, mk: 90, ty: -30, oD: 18 }), P({ qy: 0.76, tr: -14, cab: 6, bD: 158, aD: 4, bE: -40, aE: 40, pD: 20, cD: -4, pE: -30, cE: -6, mk: 40, ty: 28, oD: 10, oE: 34 }), base, p, g.exec);
+        case 'marcar': return arm(0, P({ qy: 0.7, tr: -24, cab: 14, bD: 204, aD: 58, bE: 84, aE: 24, pD: 34, cD: -34, pE: -20, cE: -18, mk: 104, ty: -34, oD: 16, oE: 14 }), P({ qy: 0.5, tr: 46, cab: -30, bD: 64, aD: 0, bE: -72, aE: 34, pD: 72, cD: -78, pE: -46, cE: -14, mk: 40, ty: 30, oD: 6, oE: 26 }), base, p, g.exec);
         case 'tampada': return arm(0, P({ tr: -14, bD: -20, aD: 90, bE: -20, aE: 90, lx: 0.1, ly: 0.3, la: 20, lt: -90 }), P({ tr: 24, bD: 82, aD: 6, bE: 82, aE: 6, pD: 36, cD: -26, pE: -28, lx: 0.62, ly: 0.36, la: 0, lt: -90 }), base, p, g.exec);
         case 'empurra': return arm(0, P({ qy: 0.58, tr: -10, bD: -10, aD: 110, bE: -10, aE: 110, pD: 46, cD: -60, pE: -16, cE: -40, lx: 0.2, ly: 0.28, lt: 20 }), P({ qy: 0.56, tr: 30, cab: -16, bD: 80, aD: 0, bE: 80, aE: 0, pD: 64, cD: -58, pE: -48, cE: -10, lx: 0.66, ly: 0.38, lt: 26 }), base, p, g.exec);
         case 'envio': return arm(0, P({ qy: 0.66, tr: -4, bD: 60, aD: 40, bE: 60, aE: 40, pD: 24, pE: -24, lx: 0.44, ly: 0.32, lt: 0 }), P({ qy: 0.64, tr: -14, bD: 78, aD: 8, bE: 78, aE: 8, pD: 34, cD: -20, pE: -34, lx: 0.6, ly: 0.36, lt: 0 }), base, p, 6);
       } return base;
     }
-    case 'defesa': case 'bloqueado': return E ? P({ qy: 0.58, tr: 8, cab: 6, bD: 78, aD: 96, bE: 70, aE: 100, pD: 38, cD: -44, pE: -30, cE: -26, mk: 20, inc: l.est === 'bloqueado' ? 8 : 0 }) : P({ qy: 0.58, tr: -6, bD: 128, aD: 40, bE: 128, aE: 40, pD: 34, cD: -40, pE: -28, cE: -30, lx: 0.3, ly: 0.86, la: 14, lt: -90 });
+    case 'defesa': case 'bloqueado': return E ? P({ qy: 0.57, tr: 12, cab: 4, bD: 74, aD: 78, bE: 78, aE: 92, pD: 40, cD: -52, pE: -32, cE: -30, mk: 26, ty: 12, oD: -4, oE: -12, inc: l.est === 'bloqueado' ? 8 : 0 }) : P({ qy: 0.58, tr: -6, bD: 128, aD: 40, bE: 128, aE: 40, pD: 34, cD: -40, pE: -28, cE: -30, lx: 0.3, ly: 0.86, la: 14, lt: -90 });
     case 'defesaSai': return base;
     case 'faisca': return E ? P({ qy: 0.58, tr: 32, bD: 104, aD: 14, bE: -50, pD: 52, cD: -50, pE: -44, cE: -10, mk: 100 }) : P({ qy: 0.56, tr: -4, bD: 116, aD: 26, bE: 116, aE: 26, pD: 40, cD: -44, pE: -36, cE: -16, lx: 0.42, ly: 0.66, la: 40, lt: -90 });
     case 'rolar': return P({ qy: 0.36, giro: -360 * (t / 30) * Math.sign(l.dx * l.dir || 1), tr: 60, cab: 40, bD: 90, aD: 90, bE: 90, aE: 90, pD: 110, cD: -130, pE: 100, cE: -130, mk: 30 });
-    case 'atordoado': case 'deslizar': return P({ ...(E ? { bD: 20, aD: 40, bE: 40 } : LAP), qy: 0.62, tr: l.est === 'deslizar' ? 14 : -24, cab: l.est === 'deslizar' ? 0 : -18, pD: 36, cD: -30, pE: -16, cE: -40, mk: 40, inc: l.est === 'deslizar' ? 0 : -6 });
+    case 'atordoado': case 'deslizar': return P({ ...(E ? { bD: 34, aD: 30, bE: 58, aE: 30, oD: 30, oE: 38, ty: -22, cy: -16 } : LAP), qy: 0.62, tr: l.est === 'deslizar' ? 14 : -24, cab: l.est === 'deslizar' ? 0 : -18, pD: 36, cD: -30, pE: -16, cE: -40, mk: 40, inc: l.est === 'deslizar' ? 0 : -6 });
     case 'quebrada': return P({ qy: 0.62, tr: 26 + osc * 4, cab: 20, bD: 4, aD: 6, bE: 0, aE: 6, pD: 20, cD: -30, pE: -10, cE: -24, mk: 0 });
     case 'lancado': return P({ ...(E ? {} : { bD: 80, aD: 10, bE: 60, aE: 10, lx: 0.5, ly: 0.7, lt: 0 }), qy: 0.62, inc: 52, tr: 26, cab: -30, bD: 100, bE: 70, pD: 58, cD: -20, pE: 40, cE: -20, mk: 40 });
     case 'caido': return t > 28 ? P({ ...(E ? {} : LAP), qy: 0.42, tr: 30, pD: 80, cD: -100, pE: 40, cE: -110, mk: 40 }) : P({ ...(E ? {} : { lx: 0.5, ly: 0.3, lt: -40 }), qy: 0.2, inc: 78, tr: 8, cab: -10, bD: 60, aD: 10, bE: -30, pD: 24, cD: -30, pE: 8, cE: -20, mk: 40 });
@@ -84,10 +88,12 @@ export function aplicar(b, alvo, k) {
   const a = b.atual, J = b.J; for (const i in alvo) a[i] = a[i] === undefined || i === 'giro' ? alvo[i] : a[i] + (alvo[i] - a[i]) * k;
   J.quadril.position.y = a.qy; b.corpo.rotation.z = 0; b.corpo.position.set(0, 0, 0);
   const inc = (a.inc + a.giro) * G; if (inc) { b.corpo.rotation.z = inc; const p = a.qy; b.corpo.position.set(Math.sin(inc) * p, p - Math.cos(inc) * p, 0); }
-  J.tronco.rotation.z = -a.tr * G; J.cabeca.rotation.z = -a.cab * G;
-  J.bracoD.rotation.z = (a.bD + a.tr) * G; J.anteD.rotation.z = a.aD * G; J.bracoE.rotation.z = (a.bE + a.tr) * G; J.anteE.rotation.z = a.aE * G;
+  // torção: o ombro do braço que avança vai junto, o quadril acompanha a perna, e a cabeça continua olhando para a frente
+  const lim = (v, m) => Math.max(-m, Math.min(m, v)), hy = lim((a.pD - a.pE) * 0.1, 11), ty = lim((a.bD - a.bE) * 0.09, 16) + a.ty; for (const n of ['tronco', 'cabeca', 'bracoD', 'bracoE']) J[n].rotation.order = 'ZYX';
+  J.quadril.rotation.y = hy * G; J.tronco.rotation.set(0, (ty - hy) * G, -a.tr * G); J.cabeca.rotation.set(0, (a.cy - ty * 0.85) * G, -a.cab * G);
+  J.bracoD.rotation.set(-a.oD * G, 0, (a.bD + a.tr) * G); J.anteD.rotation.z = a.aD * G; J.bracoE.rotation.set(a.oE * G, 0, (a.bE + a.tr) * G); J.anteE.rotation.z = a.aE * G;
   J.pernaD.rotation.z = a.pD * G; J.canelaD.rotation.z = a.cD * G; J.pernaE.rotation.z = a.pE * G; J.canelaE.rotation.z = a.cE * G; J.peD.rotation.z = -(a.pD + a.cD) * G * 0.8; J.peE.rotation.z = -(a.pE + a.cE) * G * 0.8;
-  if (J.marcador) J.marcador.rotation.z = a.mk * G; if (J.laptop) { J.laptop.position.set(a.lx, a.ly, 0); J.laptop.rotation.z = (a.la + a.tr) * G; J.tampa.rotation.z = -a.lt * G; if (a.lt < -60) J.tampa.rotation.z = 88 * G; }
+  if (J.marcador && J.marcador.parent === J.maoD) J.marcador.rotation.z = a.mk * G; if (J.laptop) { J.laptop.position.set(a.lx, a.ly, 0); J.laptop.rotation.z = (a.la + a.tr) * G; J.tampa.rotation.z = -a.lt * G; if (a.lt < -60) J.tampa.rotation.z = 88 * G; }
 }
 export function desenharTela(b, modo, giro, seg, max, trincas = 0) {
   const { cv, tx } = b.J.tela, c = cv.getContext('2d'), k = modo + '|' + Math.floor(giro * 8) + '|' + seg + '|' + max + '|' + trincas; if (b.kTela === k) return; b.kTela = k;

@@ -239,7 +239,7 @@ function principal() {
 
   // Modo passo a passo, para testes e agentes: fight.comecar('pleno', 42); fight.avancar(30, { dir: true }); fight.estado()
   // modelos finais, embutidos na montagem quando existem em modelos/
-  if (globalThis.__modelos) import('three/examples/jsm/loaders/GLTFLoader.js').then(async ({ GLTFLoader }) => { for (const q in __modelos) try { cena.vestir(q, await new GLTFLoader().loadAsync('data:model/gltf-binary;base64,' + __modelos[q])); } catch (e) { console.warn('modelo', q, e.message); } });
+  if (globalThis.__modelos) Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]).then(async ([{ GLTFLoader }, { MeshoptDecoder }]) => { for (const q in __modelos) try { cena.vestir(q, await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data:model/gltf-binary;base64,' + __modelos[q])); } catch (e) { console.warn('modelo', q, e.message); } cena.aquecer(); });
 
   window.fight = {
     comecar: (n, s, t) => { window.__agente = true; window.__parado = true; comecar(n, s, t); inicio = 0; $('msg').style.display = 'none'; cena.st.texto = false; cena.palco.ut.texto.value = 0; return luta.resumo(); },
