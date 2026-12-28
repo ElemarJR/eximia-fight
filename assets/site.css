@@ -438,7 +438,7 @@ video {
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  min-height: max(680px, 100svh);
+  min-height: max(560px, 100svh);
   display: grid;
   grid-template-rows: 80px 1fr auto;
   background: radial-gradient(
@@ -909,7 +909,7 @@ footer {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .arte:has(img:first-child:not([hidden])):after {
+  .arte:has(img:first-child:not([hidden]):not([aria-hidden="true"])):after {
     content: "";
     position: absolute;
     left: 53%;
@@ -940,5 +940,54 @@ footer {
   }
   .chamada small {
     display: none;
+  }
+}
+
+.parallax {
+  height: 345svh;
+}
+.parallax .abre {
+  position: sticky;
+  top: 0;
+}
+.parallax .abre:before {
+  inset: 0 0 -160px;
+  transform: translateY(calc(-144px * var(--percurso)));
+}
+.parallax .arte,
+.parallax .chamada [aria-live] {
+  display: grid;
+}
+.parallax .arte img,
+.parallax .chamada p {
+  grid-area: 1/1;
+  animation: none;
+  pointer-events: none;
+}
+.parallax .chamada h1 {
+  transform: translateY(calc(-10px * var(--percurso)));
+}
+.parallax .capitulos button {
+  border-color: #a6c4ff47;
+}
+.parallax .capitulos button:after {
+  content: "";
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 2px;
+  background: #578bff;
+  transform-origin: left;
+  transform: scaleX(var(--avanco));
+}
+.parallax .capitulos [aria-pressed="true"]:before {
+  left: calc(var(--avanco) * 100% - 5px);
+  z-index: 1;
+}
+@media (max-width: 480px) and (max-height: 620px) {
+  .chamada {
+    margin: 4px 6% 12px;
+  }
+  .chamada h1 {
+    margin: 10px 0;
   }
 }
