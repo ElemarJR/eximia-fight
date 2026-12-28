@@ -1,0 +1,3 @@
+// node tools/validar-vicios.mjs nivel achados.json partidas -> mede de novo, com sementes que não participaram da escolha
+import fs from 'node:fs'; import { partida, chave } from './buscar-vicios.mjs'; const [, , nivel, arq, N] = process.argv, L = JSON.parse(fs.readFileSync(arq)), lim = nivel === 'senior' ? 0.15 : 0.35, R = [];
+for (const [s, p] of L) { let w = 0; for (let k = 0; k < +N; k++) w += partida(p, nivel, 7.7e7 + k * 53); R.push([w / N, s, p]); } R.sort((a, b) => b[0] - a[0]); console.log(nivel, 'validados', R.length, 'acima do limite', R.filter((x) => x[0] > lim).length); for (const [w, s, p] of R.slice(0, 8)) console.log((100 * w).toFixed(0) + '%', '(seleção ' + (100 * s).toFixed(0) + '%)', chave(p));

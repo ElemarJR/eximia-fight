@@ -1,0 +1,13 @@
+// node tools/completar-livro.mjs nivel voltas segundos semente saida.json [achados.json]
+// Procura vícios contra a IA atual, valida com outras sementes, mede cada jeito contra os que passam do limite e acrescenta essas linhas ao livro. Não muda jeitos nem regras.
+import fs from 'node:fs'; import { Roteiro, partida, sorteia, gerador, chave } from './buscar-vicios.mjs'; import { Luta } from '../src/sim/sim.js'; import { Fernandinho, IA } from '../src/ai/fernandinho.js';
+const [, , nivel, VO, SEG, SEM, saida, ini] = process.argv, lim = nivel === 'senior' ? 0.15 : 0.35, N = JSON.parse(JSON.stringify(IA.niveis[nivel]));
+function luta(p, s, aj) { const l = new Luta(s), ia = new Fernandinho(nivel, s, aj), r = new Roteiro(p, s), m = [...IA.gestos, 0].map(() => 0); let n = 0, t = 0; for (let g = 0; g < 9 && !l.partida.fim; g++) { let k = 0; while (!l.fimRound && k++ < 20000) { l.passo(r.comando(l), ia.comando(l)); if (++t % 90 === 0 && ia.gestos.length > 4) { ia.mistura().forEach((q, i) => { m[i] += q; }); n++; } } if (l.partida.fim) break; l.proximoRound(); ia.zerar(); r.zerar(); } return [l.partida.fim === 'e' ? 1 : 0, m.map((q) => q / (n || 1))]; }
+const taxa = (p, n, b, passo) => { let w = 0; for (let k = 0; k < n; k++) w += partida(p, nivel, b + k * passo, N); return w / n; };
+let base = 5.5e7; const linha = (p) => { const E = [{}, ...N.estilos], mix = [...IA.gestos, 0].map(() => 0), pe = E.map((e, i) => { let w = 0; for (let k = 0; k < 30; k++) { const [v, m] = luta(p, 3.3e7 + k * 41, { ...N, ...e, estilos: [], livro: null }); w += v / 30; m.forEach((x, j) => { mix[j] += x / 30 / E.length; }); } return +w.toFixed(3); }); return [mix.map((x) => +x.toFixed(3)), pe]; };
+const juntar = (L) => { let n = 0; for (const p of L) { const v = taxa(p, 100, base += 7001, 53); if (v <= lim * 0.8) continue; const antes = JSON.stringify(N.livro), [c, pe] = linha(p); N.livro.centros.push(c); N.livro.perda.push(pe); const d = taxa(p, 100, base += 7001, 53); if (d >= v) N.livro = JSON.parse(antes); else n++; console.log(`  ${(100 * v).toFixed(0)}% -> ${(100 * d).toFixed(0)}%`, chave(p)); } return n; };
+if (ini) juntar(JSON.parse(fs.readFileSync(ini)).map((x) => x[1]));
+for (let q = 0; q < +VO; q++) {
+  const r = gerador(+SEM + q * 7717), ate = Date.now() + SEG * 1000, A = []; let n = 0; while (Date.now() < ate) { const p = { ...sorteia(r), sorte: r() < 0.3 }; let w = 0, k = 0; for (; k < 24; k++) { w += partida(p, nivel, 3e5 + k * 13, N); if ((k === 3 && w < 1) || (k === 9 && w < 2) || (k === 15 && w < 4)) break; } n++; if (k === 24 && w / 24 > lim) A.push(p); }
+  console.log(nivel, 'volta', q + 1, 'testados', n, 'acima na seleção', A.length); juntar(A); fs.writeFileSync(saida, JSON.stringify(N));
+}

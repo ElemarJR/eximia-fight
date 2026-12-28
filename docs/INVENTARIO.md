@@ -1,0 +1,16 @@
+# Inventário de recursos
+
+| Recurso | Origem | Licença | Onde entra |
+|---|---|---|---|
+| Three.js 0.188.0 | npm `three` | MIT | Desenho 3D |
+| esbuild 0.28.2 | npm `esbuild` | MIT | Só na montagem |
+| Plus Jakarta Sans | Repositório público do Elemar | SIL Open Font License 1.1, texto em `src/fontes/OFL-plus-jakarta-sans.txt` | Textos |
+| JetBrains Mono 700 | npm `@fontsource/jetbrains-mono` | SIL Open Font License 1.1, texto em `src/fontes/OFL-jetbrains-mono.txt` | Números e teclas |
+| Telão | Redesenhado em vetor por código, a partir da arte de palco enviada pelo Elemar | Do Elemar | `src/view/texturas.js` |
+| Madeira, piso, janelas, rachaduras, poeira | Gerados por código | Próprio | `src/view/texturas.js` |
+| Sons e música | Sintetizados por código na hora | Próprio | `src/view/som.js` |
+| Modelos dos personagens | Em produção em outras conversas | Do Elemar | Ainda não entraram |
+| Vídeo de referência e cenas da página | Enviado pelo Elemar | Do Elemar | `assets/` |
+| Vozes | Não há | – | Só entram com arquivos fornecidos |
+
+Nenhum recurso pago foi gerado. Nenhum crédito foi gasto.

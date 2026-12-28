@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>eximia FIGHT · Elemar Jr</title>
+<meta name="description" content="Um jogo de luta no navegador entre dois consultores de tecnologia. Jogue a primeira versão, veja a referência visual e acompanhe o roadmap.">
+<link rel="icon" href="assets/img/favicon.png">
+<meta name="theme-color" content="#070d33">
+<meta property="og:title" content="eximia FIGHT">
+<meta property="og:description" content="Um desenha a solução. O outro já abriu o laptop. Jogue no navegador.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://elemarjr.github.io/eximia-fight/">
+<meta property="og:image" content="https://elemarjr.github.io/eximia-fight/assets/img/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="src/fontes/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="topo"><a href="https://elemarjr.com/">Elemar Jr</a><a href="https://github.com/ElemarJR/eximia-fight">Código no GitHub</a></header>
+<main>
+<section class="abre">
+  <h1 class="so-leitor">eximia FIGHT</h1>
+  <picture><source media="(max-width:700px) and (orientation:portrait)" srcset="assets/img/palco-alto.webp" width="900" height="990"><img src="assets/img/palco.webp" width="1920" height="1080" alt="Palco do jogo: o Elemarzinho, com um marcador, encara o Fernandinho, com um laptop, diante de um telão com o nome eximia FIGHT" fetchpriority="high"></picture>
+  <div class="chamada"><p>Um desenha a solução.<br>O outro já abriu o laptop.</p><div><a class="jogar" href="jogar/">Jogar agora</a><small>No navegador, sem instalar nada. De preferência, no computador.</small></div></div>
+</section>
+
+<section class="rumo" aria-labelledby="t-rumo">
+  <div class="texto"><h2 id="t-rumo">É para cá que o jogo está indo</h2><p>Este vídeo é a referência gráfica do projeto. Dele saíram os golpes, o palco, a câmera e o jeito dos dois. A meta é que jogar pareça assistir a isto.</p></div>
+  <video controls preload="none" playsinline poster="assets/img/referencia.webp" width="848" height="480"><source src="assets/video/referencia.mp4" type="video/mp4"></video>
+</section>
+
+<section class="compara" aria-labelledby="t-comp">
+  <div class="texto"><h2 id="t-comp">É aqui que ele está hoje</h2><p>Arraste para comparar o vídeo com a versão que está no ar.</p></div>
+  <div class="tela" id="tela">
+    <img class="jogo" src="assets/img/jogo-2.webp" width="1120" height="630" alt="" loading="lazy">
+    <img class="video" src="assets/img/video-2.webp" width="1120" height="630" alt="" loading="lazy">
+    <span class="et a">Vídeo</span><span class="et b">Jogo hoje</span><i class="fio" aria-hidden="true"></i>
+    <input type="range" min="0" max="100" value="50" aria-label="Quanto da imagem mostra o vídeo de referência">
+  </div>
+  <div class="cenas" role="group" aria-label="Escolher a cena">
+    <button data-i="1" aria-pressed="false">Do alto da treliça</button><button data-i="2" aria-pressed="true">O laptop se abre</button><button data-i="3" aria-pressed="false">A arrancada</button><button data-i="4" aria-pressed="false">O choque em desenho</button>
+  </div>
+</section>
+
+<section class="mapa" aria-labelledby="t-mapa">
+  <h2 id="t-mapa">Roadmap</h2>
+  <ol>
+    <li class="feito"><b>Pronto</b><div><h3>A luta inteira, com bonecos</h3><p>Três níveis, aula, treino e a abertura do vídeo. Dá para jogar com teclado, controle ou toque.</p></div></li>
+    <li class="agora"><b>Agora</b><div><h3>Os personagens de verdade</h3><p>Os modelos em 3D do Elemarzinho e do Fernandinho entram no lugar dos bonecos, com rosto, expressão e movimento próprios. Com eles vem o desfecho do vídeo.</p></div></li>
+    <li><b>Depois</b><div><h3>Um Fernandinho mais esperto</h3><p>Ele já percebe quando você se repete. Falta ler melhor o salto e o mergulho, e acertar a dificuldade com gente jogando.</p></div></li>
+    <li><b>Depois</b><div><h3>Vozes e celular</h3><p>As interjeições dos dois, gravadas por eles. E o jogo fluido também em telefones comuns.</p></div></li>
+    <li class="aberto"><b>Em aberto</b><div><h3>Jogar com o Fernandinho</h3><p>Os comandos já estão reservados. A decisão, ainda não.</p></div></li>
+  </ol>
+  <p class="ajuda">Jogou e achou algo estranho? <a href="https://github.com/ElemarJR/eximia-fight/issues">Conte no GitHub</a>.</p>
+</section>
+
+<section class="fecho">
+  <p>Joga uma?</p><a class="jogar" href="jogar/">Jogar agora</a>
+</section>
+
+<section class="eximia" aria-labelledby="t-exi"><h2 id="t-exi">Como aplicar IA à engenharia de software na sua empresa?</h2><a href="https://eximia.co/">Conheça a eximia.co</a></section>
+</main>
+<footer><span>Um experimento de <a href="https://elemarjr.com/">Elemar Jr</a></span><nav aria-label="Redes e código"><a href="https://github.com/ElemarJR/eximia-fight/blob/main/docs/GAME-DESIGN.md">Como o jogo foi pensado</a><a href="https://www.youtube.com/@elemarjr">YouTube</a><a href="https://www.instagram.com/elemarjr">Instagram</a><a href="https://www.linkedin.com/in/elemarjr">LinkedIn</a></nav></footer>
+<script>
+const tela=document.getElementById('tela'),faixa=tela.querySelector('input'),[jogo,video]=tela.querySelectorAll('img'),cenas=document.querySelectorAll('.cenas button');
+const corta=()=>tela.style.setProperty('--c',faixa.value+'%');faixa.addEventListener('input',corta);corta();
+cenas.forEach(b=>b.addEventListener('click',()=>{cenas.forEach(x=>x.setAttribute('aria-pressed',x===b));jogo.src=`assets/img/jogo-${b.dataset.i}.webp`;video.src=`assets/img/video-${b.dataset.i}.webp`;faixa.value=50;corta()}));
+</script>
+</body></html>
