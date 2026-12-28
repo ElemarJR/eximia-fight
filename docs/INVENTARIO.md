@@ -6,6 +6,9 @@
 | esbuild 0.28.2 | npm `esbuild` | MIT | Só na montagem |
 | Plus Jakarta Sans | Repositório público do Elemar | SIL Open Font License 1.1, texto em `src/fontes/OFL-plus-jakarta-sans.txt` | Textos |
 | JetBrains Mono 700 | npm `@fontsource/jetbrains-mono` | SIL Open Font License 1.1, texto em `src/fontes/OFL-jetbrains-mono.txt` | Números e teclas |
+| Montserrat | Da planta ao 3D | SIL Open Font License 1.1 em `src/fontes/OFL-montserrat.txt` | Página do projeto |
+| Logo Elemar Jr e ícones sociais | Da planta ao 3D | Mesmos elementos da página do Elemar | Cabeçalho e rodapé |
+| GitHub Corners | Da planta ao 3D | MIT em `docs/github-corners-LICENSE.md` | Atalho para o repositório |
 | Telão | Redesenhado em vetor por código, a partir da arte de palco enviada pelo Elemar | Do Elemar | `src/view/texturas.js` |
 | Madeira, piso, janelas, rachaduras, poeira | Gerados por código | Próprio | `src/view/texturas.js` |
 | Sons e música | Sintetizados por código na hora | Próprio | `src/view/som.js` |

@@ -1,16 +1,16 @@
+[![eximia FIGHT — Elemarzinho enfrenta Fernandinho com um marcador e um laptop](docs/home.jpg)](https://elemarjr.github.io/eximia-fight/)
+
 # eximia FIGHT
 
-Dois consultores de tecnologia sobem ao palco para resolver uma divergência. O Elemarzinho desenha a solução com um marcador, e o desenho vira parede, rampa e degrau. O Fernandinho já abriu o laptop, e ele dispara raios até travar carregando.
+**Um desenha a solução. O outro já abriu o laptop.**
 
-**[Jogar no navegador](https://elemarjr.github.io/eximia-fight/jogar/)** · [Página do projeto](https://elemarjr.github.io/eximia-fight/) · [Como o jogo foi pensado](docs/GAME-DESIGN.md) · [Como a luta funciona](docs/COMBATE.md) · [O prompt](docs/PROMPT-EXIMIA-FIGHT.md)
+Você controla o Elemarzinho. Desenhe uma parede para bloquear os raios do Fernandinho. Quando o laptop travar, avance e ataque.
 
-[![O palco do eximia FIGHT, com o Elemarzinho e o Fernandinho frente a frente](docs/home.jpg)](https://elemarjr.github.io/eximia-fight/)
+**[Jogar agora ↗](https://elemarjr.github.io/eximia-fight/jogar/)** · [Comparar vídeo e jogo](https://elemarjr.github.io/eximia-fight/#t-comp) · [Design](docs/GAME-DESIGN.md) · [Combate](docs/COMBATE.md) · [O prompt](docs/PROMPT-EXIMIA-FIGHT.md)
 
-Esta é a primeira versão. A luta, a aula, o treino e os três níveis já funcionam, ainda com bonecos simples. O [vídeo de referência](assets/video/referencia.mp4) mostra aonde o jogo quer chegar, e a [página do projeto](https://elemarjr.github.io/eximia-fight/) compara os dois, cena a cena.
+A primeira versão tem aula, treino e três níveis de dificuldade. Os personagens ainda são bonecos simples. A ilustração da capa vem do [vídeo de referência](assets/video/referencia.mp4).
 
 ## Como jogar
-
-Aguente os ataques do laptop. Quando ele travar carregando, é a sua vez.
 
 | Ação | Tecla |
 | --- | --- |
