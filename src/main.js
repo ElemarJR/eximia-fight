@@ -143,9 +143,10 @@ function principal() {
   function aplicarOpcoes() { cena.reduzirMov = !!op.movimento; cena.reduzirClarao = !!op.clarao; if (op.qualidade !== 'auto') cena.qualidade(+op.qualidade); volumes(); }
   // Qualidade automática: meio segundo acima de 19 ms por quadro já baixa a resolução; depois, os efeitos
   // Janela de meio segundo. Um engasgo isolado não conta: vale o quadro do meio, não a média
-  let janela = [];
+  // O carregamento dos modelos trava a tela por um instante e não diz nada sobre a máquina: só vale depois dele
+  let janela = [], carregando = !!globalThis.__modelos, medeApos = performance.now() + 1500;
   function vigiar(dt) {
-    if (op.qualidade !== 'auto' || medida || document.hidden) { janela = []; soma = 0; return; }
+    if (op.qualidade !== 'auto' || medida || document.hidden || carregando || performance.now() < medeApos) { janela = []; soma = 0; return; }
     janela.push(dt); soma += dt; if (soma < 500 || janela.length < 3) return;
     const m = janela.sort((a, b) => a - b)[janela.length >> 1]; janela = []; soma = 0;
     lentos = m > 19 ? lentos + 1 : 0; if (lentos < (m > 40 ? 1 : 2)) return;
@@ -239,7 +240,7 @@ function principal() {
 
   // Modo passo a passo, para testes e agentes: fight.comecar('pleno', 42); fight.avancar(30, { dir: true }); fight.estado()
   // modelos finais, embutidos na montagem quando existem em modelos/
-  if (globalThis.__modelos) Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]).then(async ([{ GLTFLoader }, { MeshoptDecoder }]) => { for (const q in __modelos) try { cena.vestir(q, await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data:model/gltf-binary;base64,' + __modelos[q])); } catch (e) { console.warn('modelo', q, e.message); } cena.aquecer(); });
+  if (globalThis.__modelos) Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]).then(async ([{ GLTFLoader }, { MeshoptDecoder }]) => { for (const q in __modelos) try { cena.vestir(q, await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data:model/gltf-binary;base64,' + __modelos[q])); } catch (e) { console.warn('modelo', q, e.message); } cena.aquecer(); }).catch((e) => console.warn('modelos', e.message)).finally(() => { carregando = false; medeApos = performance.now() + 1500; });
 
   window.fight = {
     comecar: (n, s, t) => { window.__agente = true; window.__parado = true; comecar(n, s, t); inicio = 0; $('msg').style.display = 'none'; cena.st.texto = false; cena.palco.ut.texto.value = 0; return luta.resumo(); },
