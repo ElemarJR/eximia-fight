@@ -6,7 +6,7 @@
 
 Você controla o Elemarzinho. Desenhe uma parede para bloquear os raios do Fernandinho. Quando o laptop travar, avance e ataque.
 
-**[Jogar agora ↗](https://elemarjr.github.io/eximia-fight/jogar/)** · [Comparar vídeo e jogo](https://elemarjr.github.io/eximia-fight/#t-comp) · [Design](docs/GAME-DESIGN.md) · [Combate](docs/COMBATE.md) · [O prompt](docs/PROMPT-EXIMIA-FIGHT.md)
+**[Jogar agora ↗](https://elemarjr.github.io/eximia-fight/jogar/)** · [Comparar vídeo e jogo](https://elemarjr.github.io/eximia-fight/#t-comp) · [Elemarzinho em 3D](https://elemarjr.github.io/elemarzinho-3d/) · [Design](docs/GAME-DESIGN.md) · [Combate](docs/COMBATE.md) · [O prompt](docs/PROMPT-EXIMIA-FIGHT.md)
 
 A primeira versão tem aula, treino e três níveis de dificuldade. O Elemarzinho já é o [modelo em 3D](https://github.com/ElemarJR/elemarzinho-3d) dele, com rosto e expressão. O Fernandinho ainda é um boneco simples. A ilustração da capa vem do [vídeo de referência](assets/video/referencia.mp4).
 
@@ -61,6 +61,10 @@ npm run movimentos   # grava os golpes no modelo oficial do Elemarzinho
 O Fernandinho não usa modelo de linguagem. Ele é lógica de jogo e roda no seu navegador: vê a luta com atraso, como uma pessoa, e muda de estilo quando percebe que você está se repetindo. Ele ainda perde para algumas jogadas repetidas com precisão. Se achar uma, conte nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
 
 [Resultados das partidas simuladas](docs/dados/simulacao.md) · [Recursos e licenças](docs/INVENTARIO.md)
+
+## Projeto irmão
+
+**[elemarzinho-3d](https://github.com/ElemarJR/elemarzinho-3d)** é a casa do lutador: o modelo em 3D, os arquivos para baixar e a [página para mexer com ele](https://elemarjr.github.io/elemarzinho-3d/). O jogo usa o modelo direto de lá.
 
 ## Sobre o projeto
 

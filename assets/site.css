@@ -400,6 +400,9 @@ em {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .retrato img {
+    transition: none;
+  }
   html {
     scroll-behavior: auto;
   }
@@ -654,6 +657,26 @@ small + .texto {
 .ajuda a:hover {
   text-decoration: underline;
 }
+.boneco .link + .link {
+  display: table;
+  margin-top: 14px;
+}
+.retrato {
+  display: grid;
+  place-items: center;
+  padding: 28px 0 12px;
+  background: radial-gradient(closest-side, #1c54ff, #0a2270 62%, transparent);
+}
+.retrato img {
+  width: auto;
+  max-width: 100%;
+  height: clamp(320px, 40vw, 540px);
+  object-fit: contain;
+  transition: transform 0.3s;
+}
+.retrato:hover img {
+  transform: scale(1.03);
+}
 #cinema {
   aspect-ratio: 848/480;
 }
@@ -812,7 +835,8 @@ footer {
   }
 }
 @media (max-width: 600px) {
-  nav a:first-child {
+  nav a:first-child,
+  nav a:nth-child(2) {
     display: none;
   }
   nav {
