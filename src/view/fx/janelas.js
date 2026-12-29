@@ -12,7 +12,7 @@ float canto=smoothstep(.010+ap,.0,abs(cx(vec2(p.x-h.x+.20,topo-.112),vec2(.055,.
 float var=fbm(p*1.3+sem*5.+vec2(t*.12,-t*.07));float refl=smoothstep(.16,.0,abs(fract((p.x+p.y*.7)*.28+sem*.37-t*.05)-.5))*.16;
 float sobe=smoothstep(-h.y,h.y,p.y);float vid=dentro*(.035+.075*var+refl*.7+.07*(1.-sobe)+.10*F*F);
 vec3 c=vec3(.02,.52,.80)*vid*1.5+vec3(.04,.60,.80)*barra*.14+vec3(.12,.80,.98)*(fio*.95+luz*.26+risco*.5+b*.8+canto*.5)+vec3(.7,1.,1.)*fio*.18;c*=1.+br*1.6;
-float al=clamp(dentro*(.16+.10*F)+fio*.5,0.,.75);float v=smoothstep(ch*(S.y+.5)-h.y+.02,ch*(S.y+.5)-h.y-.10,p.y);
+c+=vec3(.01,.50,.68)*dentro*(.34+.16*(1.-sobe)+.12*F);float al=clamp(dentro*(.40+.10*F)+fio*.5,0.,.85);float v=smoothstep(ch*(S.y+.5)-h.y+.02,ch*(S.y+.5)-h.y-.10,p.y);
 c+=vec3(.6,1.,1.)*smoothstep(.10,.0,abs(p.y-(ch*(S.y+.5)-h.y-.05)))*dentro*(1.-smoothstep(.9,1.,ch))*1.2;gl_FragColor=vec4(c*k*v,al*k*v);}` })); m.renderOrder = 4; m.userData.semContorno = true; return m;
 }
 // mancha de luz ciano no piso

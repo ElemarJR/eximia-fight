@@ -38,6 +38,8 @@ export function criarEsqueleto(malhas, altura, prop) {
 // Rosto: cada estado da luta pede uma expressão. Os nomes são os do ARKit, sem o lado
 const CARA = {
   briga: { browDown: 0.45, mouthSmile: 0.3, eyeSquint: 0.25 },
+  gargalha: { mouthSmile: 1, jawOpen: 0.75, mouthUpperUp: 0.7, eyeSquint: 0.8, browOuterUp: 0.7, browInnerUp: 0.4 },
+  gana: { browDown: 0.55, mouthSmile: 0.85, mouthUpperUp: 0.45, eyeSquint: 0.15 },
   forcaQ: { browDown: 1.35, eyeWide: 0.9, mouthUpperUp: 1.3, mouthLowerDown: 1.35, mouthSmile: 0.35, mouthFrown: 0.45, noseSneer: 1, jawOpen: 0.05 },
   forca: { browDown: 1, eyeSquint: 0.65, mouthUpperUp: 0.95, mouthLowerDown: 0.95, mouthSmile: 0.55 },
   grito: { browDown: 0.95, eyeWide: 0.4, jawOpen: 0.8, mouthUpperUp: 0.55, mouthSmile: 0.35 },
@@ -51,7 +53,7 @@ const CARA = {
 };
 export function cara(l, luta, Q) {
   if (Q) return Q.qual === 'faisca' ? CARA.forcaQ : l.id === 'e' ? (Q.qual === 'tela' ? CARA.susto : Q.qual === 'trinca' ? CARA.triunfo : CARA.dor) : Q.qual === 'trinca' ? CARA.pavor : CARA.forca;
-  const F = luta.fimRound; if (F && F.vencedor === l.id) return CARA.riso; if (F && l.est === 'caido') return F.vencedor === 'e' ? CARA.tonto : CARA.apagado;
+  const F = luta.fimRound; if (F && F.vencedor === l.id) return CARA.riso; if (F && l.est === 'caido') return F.vencedor === 'e' ? (F.t > 62 ? CARA.gargalha : CARA.tonto) : CARA.apagado;
   switch (l.est) {
     case 'golpe': return l.t < l.prepGolpe ? CARA.forca : l.golpe === 'marcar' || l.golpe === 'empurra' ? CARA.grito : CARA.forca;
     case 'golpeAr': case 'faisca': case 'defesa': case 'bloqueado': case 'paredePrep': case 'rampaPrep': case 'degrauPrep': case 'correr': case 'subir': return CARA.forca;
@@ -59,7 +61,7 @@ export function cara(l, luta, Q) {
     case 'atordoado': case 'lancado': case 'deslizar': return CARA.dor;
     case 'quebrada': return CARA.tonto; case 'caido': return CARA.dor;
   }
-  if (l.carregando) return CARA.susto; return CARA.briga;
+  if (l.carregando) return CARA.susto; return l.id === 'f' ? CARA.gana : CARA.briga;
 }
 const PARES = /^(.*?)(Left|Right)$/;
 export class Personagem {
@@ -108,7 +110,7 @@ export class Personagem {
     if (b.J.laptop && this.maoRep && b.atual.lx !== undefined) { if (b.atual.so > 1.2) this.punho = { D: 0.12, E: 0.12 }; else this.segurarLaptop(inv); }
     // o punho acompanha o marcador e os dedos fecham em volta dele
     const at = b.atual; if (this.preso && at.mk !== undefined) { ossos.maoD.quaternion.copy(this.maoZ(ossos.maoD, inv, at.es > 0.05 ? (at.mk - 90) * 0.0175 : Math.max(-1.15, Math.min(0.8, (at.mk - 90) * 0.0175)))); ossos.maoD.updateMatrixWorld(true); }
-    for (const s of ['D', 'E']) { const a = s === 'D' && b.J.marcador ? 1 : this.punho?.[s] ?? 0.75; for (const d of this.dedos[s]) d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, d.k * a)); if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
+    for (const s of ['D', 'E']) { const a = s === 'D' && b.J.marcador ? 1 : this.punho?.[s] ?? 0.38; for (const d of this.dedos[s]) d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, d.k * a)); if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
   }
   // braço de desenho animado: estica no quadro de anime
   estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); if (k === this.es) return; this.es = k; for (const [o, p] of this.br0) o.position.copy(p).multiplyScalar(1 + k); }
@@ -157,7 +159,7 @@ export class Personagem {
   maoZ(o, inv, a) { const q = this.q1, p = this.q2; this.m.multiplyMatrices(inv, o.matrixWorld).decompose(this.v, q, this.s); q.premultiply(this.q3.setFromAxisAngle(this.s.set(0, 0, 1), a)); this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.v, p, this.s); return p.invert().multiply(q); }
   // k: quanto da mudança acontece neste quadro
   rosto(l, luta, tempo, Q, k = 0.3, fixa = null) {
-    const alvo = CARA[fixa] || cara(l, luta, Q), pisca = !Q && alvo === CARA.briga && (tempo * 0.31 + (l.id === 'e' ? 0 : 0.4)) % 1 < 0.035 ? 1 : 0;
+    const alvo = CARA[fixa] || cara(l, luta, Q), pisca = !Q && (alvo === CARA.briga || alvo === CARA.gana) && (tempo * 0.31 + (l.id === 'e' ? 0 : 0.4)) % 1 < 0.035 ? 1 : 0;
     for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], x = PARES.exec(n), c = x ? x[1] : n, v = c === 'eyeBlink' ? Math.max(alvo.eyeBlink || 0, pisca) : (alvo[c] || 0) * (c === 'eyeSquint' && l.id === 'f' ? 0.4 : 1); f.morphTargetInfluences[i] += (v - f.morphTargetInfluences[i]) * (c === 'eyeBlink' ? Math.max(k, 0.55) : k); }
   }
   expressao(nome, k = 1) { for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], a = limpo(n) === nome ? k : 0; f.morphTargetInfluences[i] += (a - f.morphTargetInfluences[i]) * 0.35; } }

@@ -16,7 +16,7 @@ export class Abertura {
     for (let y = 0.2, k = 0; y < 10; y += 0.9, k++) for (let i = 0; i < 4; i++) { const a = C[i], b = C[(i + 1) % 4], q = k % 2 ? [a, b] : [b, a]; tubo(V(q[0][0] * L, y, q[0][1] * L), V(q[1][0] * L, y + 0.9, q[1][1] * L), 0.032); tubo(V(a[0] * L, y, a[1] * L), V(b[0] * L, y, b[1] * L), 0.032); }
     // dois refletores presos à torre, com feixe quente
     const feixe = this.feixe = new T.ShaderMaterial({ uniforms: { k: { value: 1 } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float k;varying vec2 u;varying vec3 n,v;void main(){float f=pow(max(1e-4,abs(dot(normalize(n),normalize(v)))),1.6)*pow(clamp(u.y,1e-4,1.),1.5);gl_FragColor=vec4(vec3(1.,.72,.38)*f*.6*k,1.);}' });
-    const lente = new T.MeshBasicMaterial({ color: new T.Color(0xffe2b0).multiplyScalar(3) });
+    const lente = new T.MeshBasicMaterial({ color: new T.Color(0xffd08a).multiplyScalar(2.6), side: T.DoubleSide });
     for (const [y, x] of [[8.9, 7.0], [7.3, 8.9]]) { const o = new T.Group(), p = V(11.75, y, 7.15), al = V(x, 0, 0), d = al.clone().sub(p), h = d.length(); o.position.copy(p); o.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); g.add(o); const c = new T.Mesh(new T.CylinderGeometry(0.24, 0.3, 0.62, 22), ferro), b = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.08, 22), ferro), l = new T.Mesh(new T.CircleGeometry(0.27, 22), lente); b.position.y = -0.3; l.position.y = -0.36; l.rotation.x = Math.PI / 2; const f = new T.Mesh(new T.CylinderGeometry(0.26, 2.5, h - 0.4, 36, 1, true), feixe); f.position.y = -h / 2 - 0.2; o.add(c, b, l, f); }
     // poça de luz quente no círculo
     this.poca = new T.Mesh(new T.PlaneGeometry(11, 8.4), new T.MeshBasicMaterial({ map: brilho(), color: new T.Color(0xffa850), transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending })); this.poca.rotation.x = -Math.PI / 2; this.poca.position.set(8, 0.02, -0.2); g.add(this.poca);
@@ -30,7 +30,8 @@ export class Abertura {
   em(t, as) {
     const M = TEMPOS, corte = t >= M.corte, R = { vel: 0, luz: 0, cam: V(0, 0, 0), alvo: V(0, 0, 0), fov: 30, tela: t >= M.abre + 0.12 ? 'aceso' : 'n', giroF: 0, sua: corte ? 0.4 : 0.3 };
     R.e = { x: corte ? 4 : XE, y: 0 }; R.f = { x: corte ? 12 : XF, y: 0 };
-    const calmoE = P({ qy: 0.72, tr: 2, bD: 6, aD: 14, bE: -4, aE: 12, pD: 7, cD: -6, pE: -8, cE: -6, mk: 80, cab: -2 }), baixo = P({ qy: 0.45, tr: 30, cab: -22, bD: 26, aD: 70, bE: 30, aE: 50, pD: 62, cD: -92, pE: -6, cE: -78, mk: 70 }), corre = P({ qy: 0.56, tr: 62, cab: -46, bD: -70, aD: 60, bE: 70, aE: 50, pD: 78, cD: -70, pE: -74, cE: -16, mk: 120 });
+    let corre; const calmoE = P({ qy: 0.72, tr: 2, bD: 6, aD: 14, bE: -4, aE: 12, pD: 7, cD: -6, pE: -8, cE: -6, mk: 80, cab: -2 }), baixo = P({ qy: 0.45, tr: 30, cab: -22, bD: 26, aD: 70, bE: 30, aE: 50, pD: 62, cD: -92, pE: -6, cE: -78, mk: 70 });
+    corre = P({ qy: 0.56, tr: 62, cab: -46, bD: -70, aD: 60, bE: 70, aE: 50, pD: 78, cD: -70, pE: -74, cE: -16, mk: 120 });
     const braco = P({ qy: 0.72, tr: 0, bD: -4, aD: 34, bE: 10, aE: 70, pD: 8, pE: -10, lx: 0.1, ly: 0.26, la: 78, lt: -90 }), gira = P({ qy: 0.68, tr: -8, bD: 60, aD: 40, bE: 20, aE: 80, pD: 18, cD: -12, pE: -18, lx: 0.36, ly: 0.36, la: 24, lt: -90 }), aberto = P({ qy: 0.71, tr: 4, bD: 46, aD: 58, bE: 46, aE: 58, pD: 9, pE: -11, lx: 0.38, ly: 0.24, la: 2, lt: 8, cab: 6 });
     R.pf = t < M.lado ? braco : t < M.abre ? gira : aberto; R.pe = calmoE; R.caraE = 'riso'; R.caraF = t > M.abre ? 'riso' : 'briga';
     if (t > M.lado && t < M.abre + 0.1) R.giroF = Math.PI * 2 * sv(faixa(t, M.lado, M.abre + 0.1));
@@ -39,8 +40,8 @@ export class Abertura {
       const k = sv(faixa(t, M.mergulho - 0.25, M.lado)), lento = t * 0.35, d = 8.7 * Math.max(1, 1.62 / as), a = V(15.6 - lento, 13.2 - lento * 0.8, 8.4), m = V(14.2, 4.6, 11.2), b = V(8 - 0.12 * faixa(t, M.lado, M.corte), 1.45, d + 0.2 - 0.35 * faixa(t, M.lado, M.corte)), u = 1 - k;
       R.cam.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(m, 2 * u * k).addScaledVector(b, k * k); R.alvo.set(8.1 - 0.1 * k, 0.2 + 1.35 * k, 0.6 * u); R.fov = 40 - 10 * k; R.quente = 1 - sv(faixa(t, M.mergulho, M.lado - 0.1));
     } else { // atrás do Elemarzinho, câmera baixa: ele se agacha e arranca
-      const q = t - M.corte, ar = faixa(t, M.arranca, DURA), an = 2.6 * ar * ar; R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre, { ...corre, pD: -74, cD: -16, pE: 78, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
-      R.cam.set(4 - 1.75 + an * 0.9, 0.5 + 0.08 * ar, 1.5 - 0.2 * ar); R.alvo.set(9.6, 1.5 - 0.35 * ar, -1.9); R.fov = 50 + 10 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
+      const q = t - M.corte, ar = faixa(t, M.arranca, DURA), an = 2.6 * ar * ar; R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre = { ...corre, inc: -24 }, { ...corre, pD: -74, cD: -16, pE: 78, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
+      R.cam.set(4 - 1.5 + an * 0.92, 0.42 + 0.06 * ar, 2.1 - 0.15 * ar); R.alvo.set(9.4 + an * 0.5, 1.45 - 0.3 * ar, -2.7); R.fov = 50 + 10 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
     }
     return R;
   }

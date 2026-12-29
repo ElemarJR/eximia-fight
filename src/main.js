@@ -160,7 +160,7 @@ function principal() {
       if (!pausado) { vigiar(bruto); acum += dt * (t < lentoAte ? 0.35 : 1) * (op.calmo ? 0.8 : 1) * (aula ? aula.lento : 1); if (aula && ent.esperando) acum = Math.max(acum, PASSO); let n = 0; while (acum >= PASSO - 0.01 && n++ < 15) { acum -= PASSO; tick(); if (modo !== 'luta') break; } if (n > 15) acum = 0; } else acum = 0;
       if (modo !== 'luta') return; hud(); dicaAula(); pintar(pausado ? 1 : Math.min(1, Math.max(0, acum / PASSO)));
     } else if (luta) pintar(1);
-    else { demo ||= new Luta(3); cena.modoCam = 'menu'; cena.st.texto = true; cena.desenhar(demo, { e: demo.e, f: demo.f }, 1, tempo); }
+    else { demo ||= new Luta(3); cena.modoCam = 'menu'; cena.st.texto = false; cena.desenhar(demo, { e: demo.e, f: demo.f }, 1, tempo); }
   }
   let quadroAntes = false;
   function pintar(k) {

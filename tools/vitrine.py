@@ -20,24 +20,27 @@ C={
  'mergulho':(3.6,12.0,[(1,{},{'baixo':1,'desenhar':1}),(30,{},{}),(4,{'dir':1,'correr':1},{}),(10,{'dir':1},{}),(20,{'dir':1,'cima':1},{}),(1,{'marcar':1},{}),(8,{},{})]),
  'mergulho-2':(3.6,12.0,[(1,{},{'baixo':1,'desenhar':1}),(30,{},{}),(4,{'dir':1,'correr':1},{}),(10,{'dir':1},{}),(20,{'dir':1,'cima':1},{}),(1,{'marcar':1},{}),(18,{},{})]),
  'projetil':(4.6,11.5,[(1,{},{'desenhar':1}),(32,{},{})]),
- 'chao':(4.6,11.5,[(1,{},{'desenhar':1}),(8,{'cima':1},{}),('envioFim',{},{}),(10,{},{})]),
+ 'chao':(3.0,10.5,[(1,{},{'desenhar':1}),(8,{'cima':1},{}),('envioFim',{},{}),(10,{},{})]),
+ 'chao-2':(5.2,12.6,[(1,{'cima':1},{}),(20,{'dir':1},{}),(1,{'marcar':1},{}),('mergulhoChao',{},{}),(5,{},{})]),
  'empurrao':(7.2,8.4,[(1,{},{'marcar':1}),(29,{},{})]),
  'rampa-nasce':(4.4,12.2,[(1,{'dir':1,'desenhar':1},{}),(26,{'dir':1},{})]),
- 'rampa':(4.4,12.2,[(1,{'dir':1,'desenhar':1},{}),(58,{'dir':1},{})]),
+ 'rampa':(4.4,12.2,[(1,{'dir':1,'desenhar':1},{}),(46,{'dir':1},{})]),
  'degraus':(5.4,11.0,[(1,{'baixo':1,'desenhar':1},{}),(30,{},{}),(1,{'baixo':1,'desenhar':1},{}),(12,{},{})]),
  'carregando':(6.4,10.6,[(40,{},{})],"l.f.carregando=170;l.f.carregandoTotal=180"),
  'defesa':(7.2,8.4,[(1,{'marcar':1},{'defender':1}),(20,{},{'defender':1})]),
  'faisca':(7.2,8.6,[(1,{},{})],"Q='faisca'"), 'trinca':(7.2,8.6,[(1,{},{})],"Q='trinca'"), 'quadro-empurrao':(7.2,8.6,[(1,{},{})],"Q='empurrao'"), 'quadro-raio':(7.2,8.6,[(1,{},{})],"Q='tela'"),
  'nocaute':(7.0,8.5,[(1,{'marcar':1},{}),(64,{},{})],"l.f.vida=20"), 'nocaute-2':(7.0,8.5,[(1,{'marcar':1},{}),(150,{},{})],"l.f.vida=20"),
 }
+MENU=['menu']
 AB={'abertura-1':0.3,'abertura-2':0.95,'abertura-3':1.62,'abertura-4':2.15,'abertura-5':2.7,'abertura-6':3.25}
 async def main(pasta, quais='', larg='1280', qual='2'):
-    os.makedirs(pasta, exist_ok=True); W=int(larg); H=round(W*9/16); sel=[q for q in quais.split(',') if q] or [*C,*AB]
+    os.makedirs(pasta, exist_ok=True); W=int(larg); H=round(W*9/16); sel=[q for q in quais.split(',') if q] or [*MENU,*C,*AB]
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         g=await b.new_page(viewport={'width':W,'height':H}); g.on('pageerror',lambda e: print('ERRO',e)); g.on('console',lambda m: print('CONSOLE',m.text[:300]) if m.type=='error' and 'net::' not in m.text else None)
         await g.add_init_script("window.__captura=true;try{localStorage.setItem('eximia-fight',JSON.stringify({aula:true,qualidade:'%s'}))}catch(e){}"%qual)
         await g.goto('file://'+os.path.abspath('jogar/index.html')); await g.wait_for_function('window.fight&&fight.cena.pers&&fight.cena.pers.e&&fight.cena.pers.f',timeout=240000); await g.evaluate("window.__parado=true")
+        if 'menu' in sel: await g.evaluate("async()=>{for(let i=0;i<40;i++){window.__parado=false;await new Promise(requestAnimationFrame)};window.__parado=true}"); await g.screenshot(path=f'{pasta}/menu.png',timeout=240000)
         for q in [q for q in sel if q in AB]:
             if q==next(x for x in sel if x in AB): await g.evaluate("document.querySelector('[data-n=pleno]').click()"); await g.add_style_tag(content='#pulaAb,.vitrineoff{display:none!important}')
             await g.evaluate("async(a)=>{let n=0;while(fight.cena.tAb<a&&n++<400)fight.correr(16.7)}",AB[q]); await g.screenshot(path=f'{pasta}/{q}.png',timeout=240000)
