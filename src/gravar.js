@@ -1,6 +1,6 @@
 // Grava os movimentos da luta no esqueleto do modelo oficial, 30 quadros por segundo. Não entra no jogo: o resultado (luta.json) vai para o repositório do modelo.
 import * as T from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { criarBoneco, pose, aplicar, desenharTela } from './view/boneco.js'; import { Personagem, MED } from './view/personagem.js'; import { Corpo } from './view/corpo.js'; import { Luta, DADOS as D } from './sim/sim.js';
+import { criarBoneco, pose, aplicar, desenharTela } from './view/boneco.js'; import { Personagem, MED } from './view/personagem.js'; import { Corpo, PASSO } from './view/corpo.js'; import { Luta, DADOS as D } from './sim/sim.js';
 const W = Math.PI / 3.2, RAPIDO = new Set(['golpe', 'golpeAr', 'mergulho', 'mergulhoPrep']), arco = (h) => (u) => h * 4 * u * (1 - u);
 const golpe = (g, sobra = 0) => { const x = D.golpes[g]; return { est: 'golpe', golpe: g, n: x.prep + (x.exec || 0) + x.recup + sobra, prepGolpe: x.prep }; };
 // Cada movimento é uma fila de estados do jogo, e a locomoção é a mesma de lá (corpo.js).
@@ -8,10 +8,10 @@ const golpe = (g, sobra = 0) => { const x = D.golpes[g]; return { est: 'golpe', 
 // As passadas ficam um pouco mais lentas que na luta, para dar para ver. D: distância de um ciclo, igual à do corpo.js
 const S = D.movimento.salto, SC = D.movimento.saltoArrancada, H = 0.95, HC = 0.8, passada = (est, dist, n, mais) => ({ ciclo: 1, passos: [{ est, n, vx: dist / n * 60, ...mais }] });
 const saltar = { passos: [{ est: 'saltoPrep', n: 6 }, { est: 'ar', n: S.ar, voo: [0, 1], h: H }, { est: 'pouso', n: 8 }, { est: 'parado', n: 46 }] }, defender = { passos: [{ est: 'defesa', n: 44 }, { est: 'bloqueado', n: 14 }, { est: 'defesa', n: 20 }, { est: 'parado', n: 34 }] }, cair = { passos: [{ est: 'lancado', n: 30, y: arco(0.35) }, { est: 'caido', n: 28 }, { est: 'caido', t0: 29, n: 22 }, { est: 'parado', n: 46 }] };
-const comum = { Andar: passada('andar', 1.42, 66, { calmo: true }), Guarda: { ciclo: 1, passos: [{ est: 'parado', n: 240 }] }, Avancar: passada('andar', 1.42, 28), Recuar: passada('andar', -1.2, 30) };
+const comum = { Andar: passada('andar', PASSO.CALMO.D, 68, { calmo: true }), Guarda: { ciclo: 1, passos: [{ est: 'parado', n: 240 }] }, Avancar: passada('andar', PASSO.AVANCA.D, 40), Recuar: passada('andar', -PASSO.TRAS.D, 40) };
 const FILAS = { e: {
   ...comum,
-  Correr: passada('correr', 2.6, 32),
+  Correr: passada('correr', PASSO.CORRER.D, 32),
   Agachar: { passos: [{ est: 'agachado', n: 56 }, { est: 'parado', n: 40 }] },
   Saltar: saltar,
   SaltoLongo: { passos: [{ est: 'correrPrep', n: 5, vx: 2.8 }, { est: 'correr', n: 40, vx: 6 }, { est: 'saltoPrep', n: 4, vx: 6, corridaSalto: true }, { est: 'ar', n: SC.ar, voo: [0, 1], h: HC, vx: 6, corridaSalto: true }, { est: 'pouso', n: 8, corridaSalto: true }, { est: 'correrPara', n: 8, vx: 1.5 }, { est: 'parado', n: 46 }] },
@@ -47,7 +47,7 @@ const r = (x, n = 4) => +x.toFixed(n);
 window.gravar = async (quem, url) => {
   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), b = criarBoneco(quem), s = new T.Scene(); s.add(b.raiz); const luta = new Luta(1), L = luta[quem], p = new Personagem(b, g, MED[quem]), ossos = []; p.grupo.traverse((o) => { if (o.isBone) ossos.push(o); });
   const orig = {}; g.parser.json.nodes.forEach((n) => { orig[T.PropertyBinding.sanitizeNodeName(n.name || '')] = n.name; }); const hips = p.ossos.quadril, esc = p.grupo.children[0].scale.x, sai = { fps: 30, movimentos: {} };
-  L.dx = 0; const lap = b.J.laptop, mE = p.ossos.maoE, clipes = [];
+  luta.e.x = -1.6; luta.f.x = 1.6; L.dx = 0; const lap = b.J.laptop, mE = p.ossos.maoE, clipes = [];
   for (const [nome, f] of Object.entries(FILAS[quem])) {
     const total = f.passos.reduce((a, x) => a + x.n, 0), Qs = ossos.map(() => []), H = [], R = [], LP = [], LQ = [], LT = [], calmo = f.passos[0].calmo, cp = new Corpo(calmo ? 'e' : quem), v = { x: 0 }; p.rostoAtual = {}; p.joinha = !!f.passos[0].joia; p.pega = undefined;
     // um passo do jogo: a luta dá a pose, o corpo põe peso e passada, o modelo segue
