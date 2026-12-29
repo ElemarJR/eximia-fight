@@ -28,10 +28,10 @@ export class Abertura {
   }
   // o que está acontecendo no instante t: posições, poses, câmera, linhas de velocidade
   em(t, as) {
-    const M = TEMPOS, corte = t >= M.corte, R = { vel: 0, luz: 0, cam: V(0, 0, 0), alvo: V(0, 0, 0), fov: 30, tela: t >= M.abre + 0.12 ? 'aceso' : 'n', giroF: 0, sua: corte ? 0.4 : 0.3 };
+    const M = TEMPOS, corte = t >= M.corte, R = { vel: 0, luz: 0, cam: V(0, 0, 0), alvo: V(0, 0, 0), fov: 30, tela: t >= M.abre + 0.12 ? 'aceso' : 'n', giroF: 0, sua: corte ? 0.6 : 0.3 };
     R.e = { x: corte ? 4 : XE, y: 0 }; R.f = { x: corte ? 12 : XF, y: 0 };
-    let corre; const calmoE = P({ qy: 0.72, tr: 2, bD: 6, aD: 14, bE: -4, aE: 12, pD: 7, cD: -6, pE: -8, cE: -6, mk: 80, cab: -2 }), baixo = P({ qy: 0.45, tr: 30, cab: -22, bD: 26, aD: 70, bE: 30, aE: 50, pD: 62, cD: -92, pE: -6, cE: -78, mk: 70 });
-    corre = P({ qy: 0.56, tr: 62, cab: -46, bD: -70, aD: 60, bE: 70, aE: 50, pD: 78, cD: -70, pE: -74, cE: -16, mk: 120 });
+    let corre; const calmoE = P({ qy: 0.72, tr: 2, bD: 6, aD: 14, bE: -4, aE: 12, pD: 7, cD: -6, pE: -8, cE: -6, mk: 80, cab: -2 }), baixo = P({ qy: 0.45, tr: 30, cab: -22, bD: 60, aD: 50, bE: -50, aE: 50, pD: 78, cD: -100, pE: -6, cE: -78, mk: 70 });
+    corre = P({ qy: 0.56, tr: 62, cab: -46, bD: 64, aD: 58, bE: -64, aE: 60, pD: 84, cD: -70, pE: -74, cE: -16, mk: 120 });
     const braco = P({ qy: 0.72, tr: 0, bD: -4, aD: 34, bE: 10, aE: 70, pD: 8, pE: -10, lx: 0.1, ly: 0.26, la: 78, lt: -90 }), gira = P({ qy: 0.68, tr: -8, bD: 60, aD: 40, bE: 20, aE: 80, pD: 18, cD: -12, pE: -18, lx: 0.36, ly: 0.36, la: 24, lt: -90 }), aberto = P({ qy: 0.71, tr: 4, bD: 46, aD: 58, bE: 46, aE: 58, pD: 9, pE: -11, lx: 0.38, ly: 0.24, la: 2, lt: 8, cab: 6 });
     R.pf = t < M.lado ? braco : t < M.abre ? gira : aberto; R.pe = calmoE; R.caraE = 'riso'; R.caraF = t > M.abre ? 'riso' : 'briga';
     if (t > M.lado && t < M.abre + 0.1) R.giroF = Math.PI * 2 * sv(faixa(t, M.lado, M.abre + 0.1));
