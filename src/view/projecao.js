@@ -15,7 +15,8 @@ const COD = {
 const CHAVE = /^(public|unsafe|void|if|return|var|new|for|while|true|await|static|ref|int|switch|stackalloc|mov|imul|add|lock|xadd|ret|at|git|dotnet)$/;
 export class Projecao {
   constructor() {
-    const c = this.c = document.createElement('canvas'); c.width = W; c.height = H; this.g = c.getContext('2d'); this.tx = new T.CanvasTexture(c); this.tx.colorSpace = T.SRGBColorSpace; this.tx.anisotropy = 4; this.tx.generateMipmaps = false; this.tx.minFilter = T.LinearFilter;
+    // a imagem sobe sem conversão de cor, e o shader do telão converte. Pedir a conversão na subida trava o quadro por 15 a 30 ms
+    const c = this.c = document.createElement('canvas'); c.width = W; c.height = H; this.g = c.getContext('2d'); this.tx = new T.CanvasTexture(c); this.tx.colorSpace = T.NoColorSpace; this.tx.anisotropy = 4; this.tx.generateMipmaps = false; this.tx.minFilter = T.LinearFilter;
     this.modo = null; this.t = 0; this.fim = 0; this.pj = 0; this.falha = 0; this.sem = 0; this.semT = 0; this.ult = -1; this.q = 0; this.fundo();
   }
   zera() { this.modo = null; this.pj = 0; this.falha = 0; this.semT = 0; this.sem = 0; }
