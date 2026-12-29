@@ -41,7 +41,7 @@ export class Abertura {
       R.cam.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(m, 2 * u * k).addScaledVector(b, k * k); R.alvo.set(8.1 - 0.1 * k, 0.2 + 1.35 * k, 0.6 * u); R.fov = 40 - 10 * k; R.quente = 1 - sv(faixa(t, M.mergulho, M.lado - 0.1));
     } else { // atrás do Elemarzinho, câmera baixa: ele se agacha e arranca
       const q = t - M.corte, ar = faixa(t, M.arranca, DURA), an = 2.6 * ar * ar; R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre = { ...corre, inc: -24 }, { ...corre, pD: -52, cD: -92, pE: 84, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
-      R.cam.set(4 - 1.62 + an * 0.96, 0.50 + 0.05 * ar, 1.62 - 0.10 * ar); R.alvo.set(9.4 + an * 0.5, 1.75 - 0.3 * ar, -2.5); R.fov = 54 + 8 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
+      R.cam.set(4 - 1.36 + an * 0.98, 0.46 + 0.05 * ar, 1.36 - 0.08 * ar); R.alvo.set(9.4 + an * 0.5, 1.75 - 0.3 * ar, -2.5); R.fov = 54 + 8 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
     }
     return R;
   }

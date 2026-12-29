@@ -10,12 +10,13 @@ export class Feixe {
 void main(){float s=p.x,f=clamp(s/max(L,.01),0.,1.);float v=abs(p.y);
 float n1=ns(vec2(s*1.1-t*30.,p.y*5.)),n2=ns(vec2(s*.55-t*46.,p.y*21.+9.)),n3=fbm(vec2(s*2.2-t*24.,p.y*3.));
 float w=R*(.62+.80*n1+.22*(n2-.5))*mix(1.,mix(.10,1.,pow(f,.75)),com);w*=mix((1.+.30*exp(-s*2.2))*(.42+2.1*f*f+.35*f),1.,com);
-float ponta=smoothstep(-.22,.06,s)*smoothstep(L+.22,L-.10,s);
+float ponta=smoothstep(-.22,.06,s)*smoothstep(L+.22+.30*(n2-.5),L-.16,s);
 float jan=clamp(1.-v/1.55,0.,1.);float miolo=smoothstep(w*.34,w*.12,v+(n2-.5)*w*.22),corpo=smoothstep(w*1.18,w*.98,v+(n1-.5)*w*.30),halo=exp(-v*v/(w*w*4.2))*.20;
 float fio=(pow(n2,3.)*exp(-v/(w*.85))*2.2+smoothstep(.60,.92,n3)*exp(-v/(w*1.1))*.7)*jan*jan;
 float o1=w*2.6*(ns(vec2(s*1.7-t*23.,3.))-.5)+w*1.3*(ns(vec2(s*6.5-t*37.,8.))-.5),o2=w*3.*(ns(vec2(s*1.3-t*19.,13.))-.5)+w*1.5*(ns(vec2(s*7.7-t*41.,18.))-.5);
 float arco=smoothstep(.022,.0,abs(p.y-o1))*step(.35,ns(vec2(s*.9-t*9.,1.)))+smoothstep(.018,.0,abs(p.y-o2))*step(.45,ns(vec2(s*1.1-t*11.,5.)));
-float faixa=smoothstep(.52,.80,n2)*corpo*(1.-miolo);float dg=smoothstep(.2,1.,v/(w*1.15));vec3 b3=mix(vec3(.10,.86,.93),vec3(.0,.42,.92),dg);float fb=smoothstep(.45,.75,ns(vec2(s*.8-t*38.,p.y/w*5.+3.)));b3=mix(b3,vec3(.03,.55,.86),fb*.55*(1.-miolo));b3=mix(b3,vec3(.62,1.,1.),faixa*.8);vec3 c=mix(b3,vec3(.92,1.2,1.2),miolo)*corpo;float al=corpo;c+=(vec3(.0,.24,.75)*halo+vec3(.02,.60,.90)*fio*.8)*(1.-corpo)+vec3(.3,.95,1.)*arco*.35*(1.-miolo);al=max(al,clamp(arco*.4,0.,1.)*.4);
+float ch=smoothstep(w*2.1,w*1.0,v)*smoothstep(.46,.70,ns(vec2(s*1.25-t*27.,p.y/w*2.3+7.))*.6+n2*.4)*(1.-corpo)*smoothstep(0.,.8,s);
+float faixa=smoothstep(.52,.80,n2)*corpo*(1.-miolo);float dg=smoothstep(.2,1.,v/(w*1.15));vec3 b3=mix(vec3(.10,.86,.93),vec3(.0,.42,.92),dg);float fb=smoothstep(.45,.75,ns(vec2(s*.8-t*38.,p.y/w*5.+3.)));b3=mix(b3,vec3(.03,.55,.86),fb*.55*(1.-miolo));b3=mix(b3,vec3(.62,1.,1.),faixa*.8);vec3 c=mix(b3,vec3(.92,1.2,1.2),miolo)*corpo;float al=corpo;c+=(vec3(.0,.24,.75)*halo+vec3(.02,.60,.90)*fio*.8)*(1.-corpo)+vec3(.3,.95,1.)*arco*.35*(1.-miolo);al=max(al,clamp(arco*.4,0.,1.)*.4);c=mix(c,mix(vec3(.02,.42,.95),vec3(.35,.95,1.),smoothstep(w*1.6,w,v)),ch*.9);al=max(al,ch*.9);
 gl_FragColor=vec4(c*k*ponta,al*min(k,1.)*ponta*.96);}` })); this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 7; s.add(this.m);
     // luz que o feixe deixa no piso
     this.c = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ ...SOMA, uniforms: { t: this.u.t, k: { value: 1 }, L: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float t,k,L;${RUIDO}void main(){float y=abs(u.y*2.-1.);float r=.7+.6*ns(vec2(u.x*L*.5-t*14.,u.y*16.));float px=min(u.x,1.-u.x)*L;float a=pow(clamp(1.-y,0.,1.),2.2)*r*smoothstep(0.,1.6,px);gl_FragColor=vec4(vec3(.01,.22,.36)*a*k,1.);}` })); this.c.rotation.x = -Math.PI / 2; this.c.visible = false; this.c.renderOrder = 1; s.add(this.c);
