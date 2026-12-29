@@ -54,7 +54,7 @@ const CARA = {
 };
 export function cara(l, luta, Q) {
   if (Q) return Q.qual === 'empurrao' && l.id === 'e' ? CARA.mudoDor : CARA.mudo; // nos quadros de anime, olhos e boca são desenhados
-  const F = luta.fimRound; if (F && F.vencedor === l.id) return CARA.riso; if (F && l.est === 'caido') return F.vencedor === 'e' ? (F.t > 62 ? CARA.gargalha : CARA.tonto) : CARA.apagado;
+  const F = luta.fimRound; if (F && F.vencedor === l.id) return CARA.riso; if (F && l.est === 'caido') return F.vencedor === 'e' ? (F.t > 44 ? CARA.gargalha : CARA.tonto) : CARA.apagado;
   switch (l.est) {
     case 'golpe': return l.t < l.prepGolpe ? CARA.forca : l.golpe === 'marcar' || l.golpe === 'empurra' ? CARA.grito : CARA.forca;
     case 'golpeAr': case 'faisca': case 'defesa': case 'bloqueado': case 'paredePrep': case 'rampaPrep': case 'degrauPrep': case 'correr': case 'subir': return CARA.forca;
