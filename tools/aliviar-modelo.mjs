@@ -4,7 +4,7 @@ const [, , ent, sai, alvo = 25000, tam = 1024] = process.argv; if (!sai) { conso
 if (ent === sai) throw new Error('A saída precisa ser outro arquivo: o original não é alterado.');
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }), d = await io.read(ent), R = d.getRoot();
 const conta = () => R.listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0); const antes = conta();
-for (const a of R.listAnimations()) a.dispose();
+for (const a of R.listAnimations()) { for (const x of [...a.listChannels(), ...a.listSamplers()]) x.dispose(); a.dispose(); }
 // cadarço é feito de tubos soltos, que a simplificação comum não reduz: aqui vai a versão grosseira, que ninguém nota nesse tamanho
 await d.transform(dedup(), weld()); for (const m of R.listMeshes()) if (/^cadarco/.test(m.getName())) for (const p of m.listPrimitives()) { const i = Uint32Array.from(p.getIndices().getArray()), v = Float32Array.from(p.getAttribute('POSITION').getArray()), [n] = MeshoptSimplifier.simplifySloppy(i, v, 3, null, 1500, 0.05); p.setIndices(d.createAccessor().setType('SCALAR').setArray(n).setBuffer(R.listBuffers()[0])); }
 await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, alvo / antes), error: 0.02, lockBorder: false }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [+tam, +tam], quality: 86 }), prune(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
