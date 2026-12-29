@@ -180,7 +180,7 @@ function principal() {
     cena.fixa = true; cena.tamanho(1920, 1080, 1); $('cartao').style.display = 'block'; $('cartao').textContent = 'Medindo…'; tempo += 0.01;
   }
   function medir(bruto, dt) {
-    const m = medida; m.t += bruto; acum += dt; let n = 0; while (acum >= PASSO - 0.01 && n++ < 15) { acum -= PASSO; if (luta.fimRound && luta.fimRound.t > 60) { if (luta.partida.fim) { luta = new Luta(42 + ++m.n); ia = new Fernandinho('pleno', 42 + m.n); robo = new Robo('equilibrado', 42 + m.n); } else luta.proximoRound(); ia.zerar(); cena.st.fim = false; cena.reiniciar(); ant = foto(); } tick(); } if (n > 15) acum = 0;
+    const m = medida; m.t += bruto; cena.cine.passo(dt / 1000, true); acum += dt * cena.cine.ritmo; let n = 0; while (acum >= PASSO - 0.01 && n++ < 15) { acum -= PASSO; if (luta.fimRound && luta.fimRound.t > 60) { if (luta.partida.fim) { luta = new Luta(42 + ++m.n); ia = new Fernandinho('pleno', 42 + m.n); robo = new Robo('equilibrado', 42 + m.n); } else luta.proximoRound(); ia.zerar(); cena.st.fim = false; cena.reiniciar(); ant = foto(); } tick(); } if (n > 15) acum = 0;
     hud(); pintar(1); if (m.t < AQUECE) { m.sim.length = 0; } else m.qs.push(bruto); $('cartao').textContent = m.t < AQUECE ? 'Aquecendo…' : `Medindo: ${Math.ceil((AQUECE + DURA - m.t) / 1000)} s`;
     if (document.hidden) m.oculta = true; if (m.t >= AQUECE + DURA) laudo();
   }
