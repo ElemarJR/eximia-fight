@@ -38,6 +38,7 @@ export function criarEsqueleto(malhas, altura, prop) {
 // Rosto: cada estado da luta pede uma expressão. Os nomes são os do ARKit, sem o lado
 const CARA = {
   briga: { browDown: 0.45, mouthSmile: 0.3, eyeSquint: 0.25 },
+  mudo: { browDown: 0.2, mouthPucker: 0.25 }, mudoDor: { eyeBlink: 1, browDown: 0.6 },
   gargalha: { mouthSmile: 1, jawOpen: 0.75, mouthUpperUp: 0.7, eyeSquint: 0.8, browOuterUp: 0.7, browInnerUp: 0.4 },
   gana: { browDown: 0.55, mouthSmile: 0.85, mouthUpperUp: 0.45, eyeSquint: 0.15 },
   forcaQ: { browDown: 1.35, eyeWide: 0.9, mouthUpperUp: 1.3, mouthLowerDown: 1.35, mouthSmile: 0.35, mouthFrown: 0.45, noseSneer: 1, jawOpen: 0.05 },
@@ -52,7 +53,7 @@ const CARA = {
   apagado: { eyeBlink: 1, jawOpen: 0.14, browInnerUp: 0.3 },
 };
 export function cara(l, luta, Q) {
-  if (Q) return Q.qual === 'faisca' ? CARA.forcaQ : l.id === 'e' ? (Q.qual === 'tela' ? CARA.susto : Q.qual === 'trinca' ? CARA.triunfo : CARA.dor) : Q.qual === 'trinca' ? CARA.pavor : CARA.forca;
+  if (Q) return Q.qual === 'empurrao' && l.id === 'e' ? CARA.mudoDor : CARA.mudo; // nos quadros de anime, olhos e boca são desenhados
   const F = luta.fimRound; if (F && F.vencedor === l.id) return CARA.riso; if (F && l.est === 'caido') return F.vencedor === 'e' ? (F.t > 62 ? CARA.gargalha : CARA.tonto) : CARA.apagado;
   switch (l.est) {
     case 'golpe': return l.t < l.prepGolpe ? CARA.forca : l.golpe === 'marcar' || l.golpe === 'empurra' ? CARA.grito : CARA.forca;
@@ -87,7 +88,7 @@ export class Personagem {
       // o marcador passa a ser filho da mão: ponta do lado do indicador, como quem segura uma espada
       if (s === 'D' && boneco.J.marcador) { const p = boneco.J.marcador, e = new T.Vector3(); mao.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), e); mao.add(p); p.position.copy(this.palma[s]); p.quaternion.copy(Q(mao).invert()).multiply(new T.Quaternion().setFromUnitVectors(BAIXO, lat)); p.scale.setScalar(p.scale.x / e.x); this.preso = p; }
     }
-    if (boneco.J.laptop) this.arrepiar();
+    if (boneco.J.laptop) { this.arrepiar(); this.cachos(); }
     this.solo = {}; for (const k of ['peD', 'peE']) if (ossos[k]) { const ps = []; ossos[k].traverse((o) => { if (o.isBone) ps.push([o, V(o).y]); }); this.solo[k] = ps; }
     this.rostoAtual = {}; this.raioCab = 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
     this.q1 = new T.Quaternion(); this.q2 = new T.Quaternion(); this.q3 = new T.Quaternion(); this.m = new T.Matrix4(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.seguir();
@@ -154,7 +155,16 @@ export class Personagem {
     const t = cx.getSize(new T.Vector3()), c = cx.getCenter(new T.Vector3()); c.y = cx.min.y + t.y * 0.42; const N = 46, eixos = [...Array(N)].map((_, i) => { const y = 1 - (i + 0.5) / N * 1.5, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; return { e: new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), k: 0.65 + 0.35 * Math.sin(i * 12.9) }; });
     for (const o of this.cabelos) { const P = o.geometry.attributes.position, A = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { d.fromBufferAttribute(P, i).sub(c); const R = d.length(); d.divideScalar(R || 1); let m = null, q = -2; for (const x of eixos) { const p = x.e.dot(d); if (p > q) { q = p; m = x; } } const u = Math.max(0, (q - 0.9) / 0.1), forca = u * u * m.k * Math.min(1, Math.max(0, d.y * 1.6 + 0.45)); v.copy(m.e).multiplyScalar(R + t.y * 0.42 * forca).sub(d.multiplyScalar(R)).multiplyScalar(Math.min(1, forca * 1.6)); v.toArray(A, i * 3); } o.geometry.morphAttributes.position = [new T.BufferAttribute(A, 3)]; o.geometry.morphTargetsRelative = true; o.updateMorphTargets(); }
   }
-  cabelo(k) { for (const o of this.cabelos || []) o.morphTargetInfluences[0] += (k - o.morphTargetInfluences[0]) * 0.2; }
+  // Cabelo eletrizado do nocaute: cachos finos que nascem na raiz e se abrem em volta da cabeça
+  cachos() {
+    const o = this.cabelos?.[0], osso = this.ossos.cabeca; if (!o || !osso) return; const cx = new T.Box3(), v = new T.Vector3(); for (const q of this.cabelos) { const P = q.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (q.isSkinnedMesh) { v.applyMatrix4(q.bindMatrix).applyMatrix4(q.skeleton.boneInverses[q.skeleton.bones.indexOf(osso)]); } cx.expandByPoint(v); } }
+    const c = cx.getCenter(new T.Vector3()), t = cx.getSize(new T.Vector3()); c.y = cx.min.y + t.y * 0.40; let k = 7; const r = () => ((k = (k * 16807) % 2147483647) / 2147483647), N = 250, S = 13, L = 5, P = [], C = [], R0 = [], I = [], cor = [new T.Color(0xa06e3a), new T.Color(0xc99355), new T.Color(0x80532a)], A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(), p = new T.Vector3(), q = new T.Vector3();
+    for (let i = 0; i < N; i++) { const y = 1 - (i + 0.5) / N * 1.32, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + r() * 0.3; D.set(Math.cos(a) * rr, y, Math.sin(a) * rr); if (D.z > 0.25 && y < 0.42) continue; /* nada na testa */ A.set(-D.z, 0.2, D.x).normalize(); B.crossVectors(D, A).normalize(); const raiz = new T.Vector3(D.x * t.x * 0.44, D.y * t.y * 0.50, D.z * t.z * 0.42).add(c), comp = t.y * (0.24 + r() * 0.34), vol = 0.7 + r() * 1.1, f0 = r() * 6.3, am = t.y * (0.03 + r() * 0.055), e0 = t.y * (0.056 + r() * 0.035), cc = cor[(r() * 3) | 0], b0 = P.length / 3;
+      for (let s = 0; s < S; s++) { const u = s / (S - 1), an = f0 + u * vol * 6.283; p.copy(raiz).addScaledVector(D, comp * u).addScaledVector(A, Math.cos(an) * am * u * 1.5).addScaledVector(B, Math.sin(an) * am * u * 1.5); p.y += comp * 0.22 * u * u; const e = e0 * (1 - Math.pow(u, 1.5) * 0.93); for (let j = 0; j < L; j++) { const g = j / L * 6.283; q.copy(p).addScaledVector(A, Math.cos(g) * e).addScaledVector(B, Math.sin(g) * e); P.push(q.x, q.y, q.z); R0.push(raiz.x, raiz.y, raiz.z); const l = 0.75 + u * 0.55; C.push(cc.r * l, cc.g * l, cc.b * l); if (s < S - 1) { const n = (j + 1) % L, w = b0 + s * L; I.push(w + j, w + n, w + L + n, w + j, w + L + n, w + L + j); } } } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(C), 3)); g.setAttribute('raiz', new T.BufferAttribute(new Float32Array(R0), 3)); g.setIndex(I); g.computeVertexNormals(); this.uk = { value: 0 }; const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, emissive: 0x4a2c12, emissiveIntensity: 0.35 }); m.onBeforeCompile = (h) => { h.uniforms.uk = this.uk; h.vertexShader = 'attribute vec3 raiz;uniform float uk;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=mix(raiz,transformed,uk);'); }; m.customProgramCacheKey = () => 'cachos';
+    this.ca = new T.Mesh(g, m); this.ca.name = 'cachos'; this.ca.castShadow = true; this.ca.frustumCulled = false; this.ca.userData.semContorno = true; this.ca.visible = false; osso.add(this.ca);
+  }
+  cabelo(k) { if (this.ca) { const z = k > 0.9 ? 1 : 0; this.uk.value += (z - this.uk.value) * 0.18; this.ca.visible = this.uk.value > 0.02; if (k > 0.9) k = 0.3; } for (const o of this.cabelos || []) o.morphTargetInfluences[0] += (k - o.morphTargetInfluences[0]) * 0.2; }
   // gira a mão no plano da luta, sem mexer no braço
   maoZ(o, inv, a) { const q = this.q1, p = this.q2; this.m.multiplyMatrices(inv, o.matrixWorld).decompose(this.v, q, this.s); q.premultiply(this.q3.setFromAxisAngle(this.s.set(0, 0, 1), a)); this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.v, p, this.s); return p.invert().multiply(q); }
   // k: quanto da mudança acontece neste quadro
