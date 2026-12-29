@@ -28,7 +28,7 @@ C={
  'carregando':(6.4,10.6,[(40,{},{})],"l.f.carregando=170;l.f.carregandoTotal=180"),
  'defesa':(7.2,8.4,[(1,{'marcar':1},{'defender':1}),(20,{},{'defender':1})]),
  'faisca':(7.2,8.6,[(1,{},{})],"Q='faisca'"), 'trinca':(7.2,8.6,[(1,{},{})],"Q='trinca'"), 'quadro-empurrao':(7.2,8.6,[(1,{},{})],"Q='empurrao'"), 'quadro-raio':(7.2,8.6,[(1,{},{})],"Q='tela'"),
- 'nocaute':(7.0,8.5,[(1,{'marcar':1},{}),(64,{},{})],"l.f.vida=20"),
+ 'nocaute':(7.0,8.5,[(1,{'marcar':1},{}),(64,{},{})],"l.f.vida=20"), 'nocaute-2':(7.0,8.5,[(1,{'marcar':1},{}),(150,{},{})],"l.f.vida=20"),
 }
 AB={'abertura-1':0.3,'abertura-2':0.95,'abertura-3':1.62,'abertura-4':2.15,'abertura-5':2.7,'abertura-6':3.25}
 async def main(pasta, quais='', larg='1280', qual='2'):

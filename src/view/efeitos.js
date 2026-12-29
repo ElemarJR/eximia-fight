@@ -47,8 +47,8 @@ export class Efeitos {
       case 'envioFim': { const X = Math.min(15.6, Math.max(0.4, k.x)); this.pancada(X, 1, 0.4, CIANO, 0.8, -f.dir); this.clarao(X, 1, 0x40e0ff, 7); if (k.onde === 'borda') { M.rachar(X - f.dir * 1.2, 0.8); p.pedras(X - f.dir * 0.9, 0.1, 0.3, 26, 0.09, 0.15, { ex: 1.6, vida: 90 }); p.fumo(X, 0.1, 0.3, 6, PO, 1.2, 0.42); } break; }
       case 'abaApaga': case 'abaToca': for (let i = 0; i < 3; i++) p.risco(k.x, 0.4 + i * 0.5, 0.3, 12, CIANO, 0.11, 0.022, { g: 0.002 }); E.novo('anel', k.x, 0.9, 0.4, 1.1, CIANO, 14); break;
       case 'aba': E.novo('clarao', k.x, 0.6, 0.6, 1.3, CIANO, 12, { k: 0.5 }); p.risco(k.x, 0.05, 0.9, 7, CIANO, 0.05, 0.016, { dy: 0.06 }); break;
-      case 'faisca': p.risco(k.x, 1.5, 0.6, 150, OUROB, 0.3, 0.026, { vida: 38, comp: 3.4 }); p.brasa(k.x, 1.5, 0.6, 26, OUROB, 0.9); this.clarao(k.x, 1.5, 0xffc060, 12); break;
-      case 'trinca': p.risco(k.x, 1.4, 0.6, 150, CIANO, 0.3, 0.026, { vida: 40, comp: 3.2 }); this.clarao(k.x, 1.4, 0x60e8ff, 12); break;
+      case 'faisca': this.clarao(k.x, 1.5, 0xffc060, 12); break;
+      case 'trinca': this.clarao(k.x, 1.4, 0x60e8ff, 12); break;
       case 'mergulhoChao': p.fumo(k.x, 0.05, 0.2, 8, PO, 1.2, 0.46); E.novo('anel', k.x + e.dir * 0.4, 0.03, 0.1, 1.9, hdr(0xffc070, 1), 20, { chao: 1 }); this.pancada(k.x + e.dir * 0.5, 0.15, 0.3, OUROB, 0.5); M.rachar(k.x + e.dir * 0.4, 0.42); p.pedras(k.x + e.dir * 0.4, 0.08, 0.2, 14, 0.07, 0.10); break;
       case 'mergulho': E.novo('anel', e.x, e.y + 1, 0, 1.1, OUROB, 12); p.brasa(e.x, e.y + 1, 0.2, 10, OUROB); break;
       case 'pouso': case 'cai': { const q = l[k.quem], c = k.tipo === 'cai'; p.fumo(q.x, 0.04, 0.25, c ? 9 : 4, PO, c ? 1.1 : 0.7, 0.38); if (c) { E.novo('anel', q.x, 0.03, 0, 1.7, hdr(0xbcb8e0, 0.6), 20, { chao: 1 }); M.derrapar(q.x + q.dir * 0.7, q.x - q.dir * 0.5); } break; }
@@ -102,6 +102,8 @@ export class Efeitos {
     if (ponta) { this.pin.position.copy(ponta); const q = m2(e) ? 1 : 0.32; this.pin.scale.setScalar(0.2 + 0.34 * q); this.pin.material.opacity = 0.16 + 0.5 * q; }
     this.mar.desenhar(tempo); this.est.desenhar(k, cam); this.p.desenhar(congelado ? 1 : k, tempo, this.altura || 720);
   }
+  // curto-circuito do laptop caído: raiozinhos que estalam
+  curto(c, tempo, k) { if (tempo - (this.tc || 0) > 0.09 / k) { this.tc = tempo; this.p.risco(c.x + (Math.random() - 0.5) * 0.4, c.y + 0.05, c.z, 3, CIANO, 0.06, 0.014, { dy: 0.03, vida: 16 }); if (Math.random() < 0.25) this.p.fumo(c.x, c.y + 0.1, c.z, 1, 0x9fb4c8, 0.35, 0.3, 0, 0.012); } this.luzC.position.set(c.x, 0.6, c.z + 0.3); this.luzC.intensity = 1.2 + Math.random() * 1.4; }
   // nos quadros de anime só ficam os riscos de luz
   esconder(cam) { for (const o of [this.par.g, this.ram.g, this.jc, this.vc, this.vid, this.mir, B0(this.boca), B0(this.fim), this.mar.tra, this.mar.cor, this.roda, this.pin, this.ras.arma.m, this.ras.corpo.m]) o.visible = false; for (const o of this.deg) o.g.visible = false; for (const o of this.jan) o.g.visible = false; this.fei.esconder(); this.pro.esconder(); for (const o of this.est.l) o.m.visible = false; for (const d of this.mar.der) d.m.visible = false; for (const r of this.mar.rac) r.g.visible = false; this.mar.fix.visible = false; this.luzC.intensity = this.luzI.intensity = this.luzO.intensity = 0; this.p.mostrar(false); this.p.mr.visible = true; this.oculto = true; }
   revelar() { if (!this.oculto) return; this.oculto = false; this.p.mostrar(true); for (const r of this.mar.rac) r.g.visible = true; this.mar.fix.visible = true; this.pin.visible = true; }

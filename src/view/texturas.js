@@ -9,6 +9,7 @@ export function madeira(semente = 7, w = 256, h = 1024) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let X = x / 22 + ruido(x / 90, y / 260) * 5; for (const [nx, ny, r] of nos) { const dx = x - nx, dy = (y - ny) / 2.6, d = Math.hypot(dx, dy); X += Math.exp(-d / r) * 4.2; } const q = X * 1.1, anel = Math.pow(Math.abs((q % 1) - 0.5) * 2, 0.6), fino = ruido(x / 1.3, y / 90), poro = ruido(x / 0.9, y / 26) > 0.83 ? 0.35 : 0; alt[y * w + x] = Math.max(0, anel * 0.66 + fino * 0.42 - poro); }
   const cor = tela(w, h, (c) => { const d = c.createImageData(w, h); for (let i = 0; i < w * h; i++) { const a = alt[i], b = 0.8 + 0.2 * ruido((i % w) / 60, ((i / w) | 0) / 200); d.data[i * 4] = (92 + a * 138) * b; d.data[i * 4 + 1] = (42 + a * 92) * b; d.data[i * 4 + 2] = (14 + a * 44) * b; d.data[i * 4 + 3] = 255; } c.putImageData(d, 0, 0); });
   const rel = tela(w, h, (c) => { const d = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, dx = alt[y * w + ((x + 1) % w)] - alt[y * w + ((x + w - 1) % w)], dy = alt[((y + 1) % h) * w + x] - alt[((y + h - 1) % h) * w + x]; d.data[i * 4] = 128 - dx * 150; d.data[i * 4 + 1] = 128 + dy * 150; d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = 255; } c.putImageData(d, 0, 0); }, { cor: false });
+  for (const t of [cor, rel]) t.wrapS = t.wrapT = T.RepeatWrapping;
   return { map: cor, normalMap: rel };
 }
 // piso: placas grandes de concreto escuro, com juntas finas, riscos de uso e poros
