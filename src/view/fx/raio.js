@@ -9,7 +9,7 @@ export class Feixe {
     this.m = new T.Mesh(g, new T.ShaderMaterial({ ...VIDRO, side: T.DoubleSide, uniforms: this.u, vertexShader: 'uniform vec3 a,b;uniform float W;varying vec2 p;varying float L;void main(){vec3 A=(viewMatrix*vec4(a,1.)).xyz,B=(viewMatrix*vec4(b,1.)).xyz;L=length(B-A);vec3 d=(B-A)/max(L,1e-4),n=normalize(cross(d,normalize(-(A+B))));float e=W*.8;vec3 q=mix(A-d*e*.5,B+d*e*.5,position.x)+n*position.y*W;p=vec2(position.x*(L+e)-e*.5,position.y*W);gl_Position=projectionMatrix*vec4(q,1.);}', fragmentShader: `varying vec2 p;varying float L;uniform float t,k,R,com;${RUIDO}
 void main(){float s=p.x,f=clamp(s/max(L,.01),0.,1.);float v=abs(p.y);
 float n1=ns(vec2(s*1.1-t*30.,p.y*5.)),n2=ns(vec2(s*.55-t*46.,p.y*21.+9.)),n3=fbm(vec2(s*2.2-t*24.,p.y*3.));
-float w=R*(.62+.80*n1+.22*(n2-.5))*mix(1.,mix(.10,1.,pow(f,.75)),com);w*=mix((1.+.30*exp(-s*2.2))*(.55+1.35*f),1.,com);
+float w=R*(.62+.80*n1+.22*(n2-.5))*mix(1.,mix(.10,1.,pow(f,.75)),com);w*=mix((1.+.30*exp(-s*2.2))*(.42+2.1*f*f+.35*f),1.,com);
 float ponta=smoothstep(-.22,.06,s)*smoothstep(L+.22,L-.10,s);
 float jan=clamp(1.-v/1.55,0.,1.);float miolo=smoothstep(w*.34,w*.12,v+(n2-.5)*w*.22),corpo=smoothstep(w*1.18,w*.98,v+(n1-.5)*w*.30),halo=exp(-v*v/(w*w*4.2))*.20;
 float fio=(pow(n2,3.)*exp(-v/(w*.85))*2.2+smoothstep(.60,.92,n3)*exp(-v/(w*1.1))*.7)*jan*jan;
@@ -26,10 +26,16 @@ gl_FragColor=vec4(c*k*ponta,al*min(k,1.)*ponta*.96);}` })); this.m.frustumCulled
 // Estouros: estrela de impacto, anel de choque e clarão. Um conjunto fixo, reaproveitado
 export class Estouros {
   constructor(s) {
-    this.l = []; for (let i = 0; i < 12; i++) { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ ...VIDRO, uniforms: { v: { value: 0 }, c: { value: new T.Color() }, tipo: { value: 0 }, sem: { value: 0 }, k: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float v,tipo,sem,k;uniform vec3 c;${RUIDO}void main(){float r=length(u),a=atan(u.y,u.x);if(r>1.)discard;vec3 o=vec3(0.);
+    this.l = []; for (let i = 0; i < 12; i++) { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ ...VIDRO, uniforms: { v: { value: 0 }, c: { value: new T.Color() }, tipo: { value: 0 }, sem: { value: 0 }, k: { value: 1 } }, vertexShader: 'varying vec2 u;varying float wy;void main(){u=uv*2.-1.;wy=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;varying float wy;uniform float v,tipo,sem,k;uniform vec3 c;${RUIDO}void main(){float r=length(u),a=atan(u.y,u.x);if(r>1.)discard;vec3 o=vec3(0.);
 if(tipo<.5){float q=(a/6.2832+.5)*floor(mix(13.,29.,fract(sem*1.73))),i=floor(q),h=h1(i+sem*17.),g=(.35+.65*h)*mix(.55,1.,smoothstep(0.,.3,v));float w=max(.001,(1.-r/g)*.40*(.35+.65*h));float e=smoothstep(w,w*.25,abs(fract(q)-.5))*step(r,g);float n=exp(-r*r*(60.+90.*v));float f=clamp(1.-v,0.,1.);o=c*(e*.62+n*.7)*f+vec3(1.,.98,.92)*(smoothstep(w*.5,.0,abs(fract(q)-.5))*step(r,g*.8)*.55+exp(-r*r*200.)*1.3)*f*f;}
 else if(tipo<1.5){float z=clamp(1.-v,0.,1.),R=mix(.10,.96,1.-pow(z,2.6)),w=.045*z+.006;float n=smoothstep(.30,.80,ns(vec2(a*2.6+sem*9.,v*2.)))*(.5+.7*ns(vec2(a*14.+sem*5.,v*4.)));float e=smoothstep(w,.0,abs(r-R))*n+smoothstep(R,R-.16*z,r)*step(r,R)*n*.10;o=c*e*z*.85;}
-else if(tipo>2.5){float z=clamp(1.-v,0.,1.),R=mix(.18,1.,1.-pow(z,2.2));vec2 wp=u*3.+vec2(sem);float dw=(ns(wp*1.7)-.5)*.5;float a2=a+dw*.55,r2=r+dw*.18;vec2 uq=u*(1.-v*.35);float g=ns(uq*3.6+vec2(sem*7.,sem))*.34+ns(vec2(a2*8.+sem*3.,r2*3.-v*3.))*.22+ns(uq*9.5+sem)*.24+ns(uq*22.+sem*2.)*.20;float an=smoothstep(R*.22+v*.55,R*.46+v*.50,r2)*smoothstep(R,R*.80,r2);float p=smoothstep(.40+.30*v,.44+.30*v,g*(.60+.52*an))*smoothstep(.0,.2,an);float l=ns(uq*14.+sem*3.)*.55+ns(uq*37.+sem)*.45;float ca=clamp((g*(.60+.52*an)-.40-.30*v)*3.3,0.,1.)*(1.-.80*v)+.50*(l-.5);vec3 m=mix(vec3(.20,.03,.004),vec3(.95,.22,.008),smoothstep(.02,.28,ca));m=mix(m,vec3(1.25,.62,.05),smoothstep(.26,.52,ca));m=mix(m,vec3(1.7,1.35,.55),smoothstep(.55,.85,ca));float A=p*smoothstep(1.,.6,v);gl_FragColor=vec4(m*A,A);return;}
+else if(tipo>2.5){float z=clamp(1.-v,0.,1.),R=mix(.50,1.,1.-pow(z,2.4)),bu=R*k*(.62+.55*v);float ab=a+(ns(u*2.6+sem)-.5)*.9*r,lr=log(max(r,.02));
+vec2 q1=vec2(ab*3.2+sem*7.,lr*2.6-v*2.6),q2=vec2(ab*8.5+sem*3.,lr*4.2-v*4.4),q3=vec2(ab*21.,lr*8.5-v*7.);float n1=ns(q1),n2=ns(q2),n3=ns(q3),d=ns(u*7.+sem*5.);
+float bi=bu*(.72+.62*n1),bo=R*(.66+.24*n1+.22*n2);float ba=smoothstep(bi,bi+.16*R,r)*smoothstep(bo,bo-.10*R,r);
+float g=n1*.30+n2*.38+n3*.20+d*.12;float A=ba*smoothstep(.27+.34*v,.36+.34*v,g);
+float ri=pow(1.-abs(2.*n2-1.),3.),r3=pow(1.-abs(2.*n3-1.),2.6);float bri=clamp(ri*.75+r3*.45,0.,1.);
+vec3 m=mix(vec3(.20,.035,.002),vec3(.92,.25,.008),smoothstep(.30,.64,g));m=mix(m,vec3(.24,.055,.006),smoothstep(.45,.68,d)*.75);m=mix(m,vec3(1.7,1.12,.24),bri*bri*(.35+.75*smoothstep(R,bi,r))*(1.-.7*v));m+=vec3(1.0,.42,.05)*exp(-pow((r-bi)/(.10*R),2.))*.55*(1.-v);
+A*=smoothstep(1.,.55,v)*smoothstep(.0,.30,wy);gl_FragColor=vec4(m*A,A);return;}
 else{float n=exp(-r*r*6.)*(1.-r);o=c*n*(1.-v)*(1.-v)*.42;}o*=k;gl_FragColor=vec4(o,clamp(max(o.r,max(o.g,o.b))*.75,0.,.92));}` })); m.visible = false; m.renderOrder = 8; m.frustumCulled = false; s.add(m); this.l.push({ m, t: 1, d: 1 }); } this.i = 0; this.q = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
   }
   // tipo: estrela, anel ou clarao. chao: deitado no piso
