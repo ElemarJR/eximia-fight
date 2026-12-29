@@ -6,8 +6,8 @@ export { D as DADOS };
 const S = 1 / 60, EPS = 1e-9;
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sinal = (v) => (v < 0 ? -1 : 1);
-export const BOTOES = ['esq', 'dir', 'cima', 'baixo', 'riscar', 'marcar', 'desenhar', 'defender', 'correr', 'tela'];
-export const vazio = () => ({ esq: false, dir: false, cima: false, baixo: false, riscar: false, marcar: false, desenhar: false, defender: false, correr: false, tela: false });
+export const BOTOES = ['esq', 'dir', 'cima', 'baixo', 'riscar', 'marcar', 'desenhar', 'defender', 'correr', 'tela', 'chutar'];
+export const vazio = () => ({ esq: false, dir: false, cima: false, baixo: false, riscar: false, marcar: false, desenhar: false, defender: false, correr: false, tela: false, chutar: false });
 
 export function criarSorteio(semente) {
   let a = semente >>> 0;
@@ -23,7 +23,7 @@ function lutador(id, x, dir) {
     id, x, y: 0, vx: 0, vy: 0, dir, vida: D.vida, est: 'parado', t: 0, golpe: null, acertou: false, seq: 0,
     rec: id === 'e' ? D.tinta.inicial : 0, recMax: id === 'e' ? D.tinta.max : D.processamento.max, regen: 0, semGasto: 999,
     carregando: 0, carregandoTotal: 0, trincas: 0, intocavel: 0, protegido: 0, combo: 0, danoSeq: 0,
-    prev: vazio(), borda: vazio(), c: vazio(), mem: { esq: -99, dir: -99, cima: -99, baixo: -99, riscar: -99, marcar: -99, desenhar: -99, defender: -99, correr: -99, tela: -99 }, memX: {}, memB: {}, toque: { dir: 0, tick: -99 }, corridaSalto: false, apice: 0, chao: null,
+    prev: vazio(), borda: vazio(), c: vazio(), mem: { esq: -99, dir: -99, cima: -99, baixo: -99, riscar: -99, marcar: -99, desenhar: -99, defender: -99, correr: -99, tela: -99, chutar: -99 }, memX: {}, memB: {}, toque: { dir: 0, tick: -99 }, corridaSalto: false, apice: 0, chao: null,
     mira: null, estaSob: 0, livreEm: 0, ult: 0, dur: 0, dx: 0, historiaY: [], historiaInv: [],
   };
 }
@@ -153,6 +153,7 @@ export class Luta {
       else if (!l.c.baixo && !gb && l.y < 0.05) { if (this.comecarParede(l)) { this.gastarPedido(l, 'desenhar'); return true; } }
     }
     if (this.pediu(l, 'marcar')) { this.gastarPedido(l, 'marcar'); this.atacar(l, 'marcar'); return true; }
+    if (this.pediu(l, 'chutar')) { const b = l.c.baixo || l.memB.chutar; this.gastarPedido(l, 'chutar'); this.atacar(l, b && l.y < 0.05 ? 'rasteira' : 'chute'); return true; }
     if (this.pediu(l, 'riscar')) { this.gastarPedido(l, 'riscar'); this.atacar(l, 'riscar1'); return true; }
     return false;
   }
@@ -165,6 +166,7 @@ export class Luta {
       if (!this.projetil) { this.gastarPedido(l, 'desenhar'); this.atacar(l, 'envio'); return true; }
     }
     if (this.pediu(l, 'marcar')) { this.gastarPedido(l, 'marcar'); this.atacar(l, 'empurra'); return true; }
+    if (this.pediu(l, 'chutar')) { this.gastarPedido(l, 'chutar'); this.atacar(l, 'bicuda'); return true; }
     if (this.pediu(l, 'riscar')) { this.gastarPedido(l, 'riscar'); this.atacar(l, 'tampada'); return true; }
     return false;
   }
@@ -192,6 +194,7 @@ export class Luta {
     if (l.id !== 'e') return;
     if (this.pediu(l, 'marcar') && l.rec >= D.golpes.pontoFinal.custo) { this.gastarPedido(l, 'marcar'); l.rec -= D.golpes.pontoFinal.custo; this.virar(l); this.mudar(l, 'mergulhoPrep', { acertou: false, idGolpe: this.id++ }); this.ev('pontoFinalPrep'); }
     else if (this.pediu(l, 'riscar')) { this.gastarPedido(l, 'riscar'); this.virar(l); this.mudar(l, 'golpeAr', { golpe: 'riscarAr', acertou: false, idGolpe: this.id++ }); this.ev('golpe', { quem: 'e', golpe: 'riscarAr' }); }
+    else if (this.pediu(l, 'chutar')) { this.gastarPedido(l, 'chutar'); this.virar(l); this.mudar(l, 'golpeAr', { golpe: 'voadora', acertou: false, idGolpe: this.id++ }); this.ev('golpe', { quem: 'e', golpe: 'voadora' }); }
   }
   rolar(l, x) { this.gastarPedido(l, 'defender'); l.rec -= D.rolamento.custo; this.mudar(l, 'rolar', { dx: x * D.rolamento.distancia / D.rolamento.total, rolarTudo: false }); this.ev('rolar'); }
   quisRolar(l) { return l.id === 'e' && l.c.defender && this.eixo(l) === -l.dir; }

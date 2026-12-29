@@ -67,7 +67,7 @@ export class Fernandinho {
   manter(c, l) { if (this.plano?.acao === 'defesa') c.defender = true; return c; }
   // o que ele faz e de que distância; mesmice, de 0 a 1: quantas vezes a ação que veio depois é a mesma que tinha vindo depois daquela da outra vez
   reparar(v) {
-    const k = v.est === 'golpe' ? v.golpe : { saltoPrep: 'salto', golpeAr: 'riscarAr', mergulhoPrep: 'mergulho', rolar: 'rolar', defesa: 'defesa', bloqueado: 'defesa', paredePrep: 'parede', degrauPrep: 'degrau', rampaPrep: 'rampa' }[v.est]; const m = v.est + (v.id || '') + (v.saltoN || '');
+    const k = v.est === 'golpe' ? ({ chute: 'riscar1', rasteira: 'riscar1' })[v.golpe] || v.golpe : { saltoPrep: 'salto', golpeAr: 'riscarAr', mergulhoPrep: 'mergulho', rolar: 'rolar', defesa: 'defesa', bloqueado: 'defesa', paredePrep: 'parede', degrauPrep: 'degrau', rampaPrep: 'rampa' }[v.est]; const m = v.est + (v.id || '') + (v.saltoN || '');
     if (!k || m === this.gesto || (k === 'defesa' && this.antes === 'defesa')) { if (!k) this.gesto = ''; return; } this.gesto = m;
     if (this.antes) { const q = this.depoisDe[this.antes]; if (q) this.mesmice += ((q === k ? 1 : 0) - this.mesmice) * this.tr.passo; this.depoisDe[this.antes] = k; } this.antes = k; this.gestos.push([k, Math.abs(v.x - this.fx)]); if (this.gestos.length > this.tr.janela) this.gestos.shift(); this.ler();
   }
@@ -93,6 +93,7 @@ export class Fernandinho {
       N.abas = l.abas ? 0 : d > 2.6 && d <= 7 ? 0.36 : 0.02; if (correndo && dv > 3 && dv < 8 && !l.abas) N.abas += 0.6; N.abas *= 2 - mem('salto');
       N.tampada = d < 2 ? 0.62 : correndo && d < 3.1 ? 0.6 + 0.6 * n.perto : 0; if (exposto && d < 2.3) N.tampada += 1.6 * n.castigo; if (v.degraus && v.y > 0.5 && d < 2) N.tampada += 1.2; if (guarda && d < 2.1) N.tampada += 0.45;
       N.empurra = d < 2.5 ? 0.3 : 0; if (d < 2.6 && guarda) N.empurra += 1.0; if (parede && dp < 1.9) N.empurra = 1.1; N.empurra *= mem('parede') * mem('defesa'); if (aereo) N.empurra *= 0.2; if (ataquePerto) N.empurra *= 0.3;
+      N.bicuda = (d < 2.3 && v.noChao ? 0.34 : 0) + (exposto && d < 2.4 ? 0.7 * n.castigo : 0) + (encurralado && d < 2.3 ? 0.35 : 0); if (guarda) N.bicuda *= 0.6; if (ataquePerto) N.bicuda *= 0.35; if (parede && dp < 1.7) N.bicuda = 0.5;
       N.defesa = perto ? 0.42 : 0.02; if (ataquePerto && !exposto) N.defesa += 0.7 + 0.9 * n.perto; if (correndo && d < 3) N.defesa += 0.5 * n.perto; N.defesa *= mem('salto') * mem('golpe'); if (guarda) N.defesa *= 0.3; if (v.degraus && v.y > 0.5 && d < 4.8) { N.defesa += 0.9 * n.perto; N.recuar = 0.5; }
       if (vemPorCima && !(v.est === 'mergulho' && v.y / 0.165 < n.atraso - 2)) { if (this.mergId !== v.saltoN) { this.mergId = v.saltoN; this.mergVe = this.r() < this.chanceMergulho(); } if (f.est === 'defesa') this.mergVe = true; if (this.mergVe) { N.defesa = 2.6 - (mergulho ? 0 : 0.6); N.recuar = 0.9; } else N.defesa = 0.05; }
       N.recuar = (N.recuar || 0) + (encurralado ? 0 : perto ? 0.34 : longe ? 0.04 : 0.34); if (encurralado) N.recuar = 0;
@@ -107,7 +108,7 @@ export class Fernandinho {
     }
     if (!f.carregando) {
       // impaciência: sem atacar há muito tempo, os ataques ganham peso e recuar perde
-      const pr = Math.min(1.5, Math.max(0, (this.semAtacar - n.espera) / 120)); if (pr) { for (const k of ['envio', 'abas', 'tampada', 'empurra', 'tela']) if (N[k]) N[k] *= 1 + pr; N.recuar *= 1 - pr * 0.5; N.aproximar += 0.5 * pr; }
+      const pr = Math.min(1.5, Math.max(0, (this.semAtacar - n.espera) / 120)); if (pr) { for (const k of ['envio', 'abas', 'tampada', 'empurra', 'bicuda', 'tela']) if (N[k]) N[k] *= 1 + pr; N.recuar *= 1 - pr * 0.5; N.aproximar += 0.5 * pr; }
       // parado de graça por tempo demais: faz alguma coisa
       if (this.ocioso > n.parada) { N.esperar = 0; if (v.est !== 'golpe') N.defesa *= 0.3; N.aproximar += 0.3; }
       // parede no caminho: de onde o empurrão a alcança, quebra; de mais longe, chega até lá
@@ -120,7 +121,7 @@ export class Fernandinho {
       if (v.golpe === 'marcar' && v.est === 'golpe' && d < 2.7 && v.t + n.atraso > 20) N.empurra += 1.2 * n.castigo;
     }
     // o relógio está acabando: vai para cima, ganhando ou perdendo
-    if (n.pressa && !f.carregando && l.relogio < CFG.fimDoRound) { const q = 1 + n.pressa * (1 - l.relogio / CFG.fimDoRound); for (const k of ['tampada', 'empurra', 'envio', 'abas', 'tela']) if (N[k]) N[k] *= q; N.aproximar += 0.35 * (q - 1); N.recuar /= q; N.esperar /= q; }
+    if (n.pressa && !f.carregando && l.relogio < CFG.fimDoRound) { const q = 1 + n.pressa * (1 - l.relogio / CFG.fimDoRound); for (const k of ['tampada', 'empurra', 'bicuda', 'envio', 'abas', 'tela']) if (N[k]) N[k] *= q; N.aproximar += 0.35 * (q - 1); N.recuar /= q; N.esperar /= q; }
     if (n.pesos) for (const k in n.pesos) if (N[k]) N[k] *= n.pesos[k];
     // ajustes por situação: parede no caminho, jogador fechado na defesa
     if (vemPula && !f.carregando) for (const k in n.situacao?.mergulho || {}) if (N[k]) N[k] *= n.situacao.mergulho[k];
@@ -128,7 +129,7 @@ export class Fernandinho {
     if (!f.carregando) for (const k in N) N[k] /= 1 + 0.6 * this.receio(k);
     let lista = Object.entries(N).filter(([, x]) => x > 0).map(([k, x]) => [k, x * (0.85 + 0.3 * this.r())]).sort((a, b) => b[1] - a[1]);
     let a; if (this.r() < n.erro) { const p0 = lista.filter(([, x]) => x > 0.07), p = p0.length ? p0 : lista; a = p[Math.floor(this.r() * Math.min(6, p.length))][0]; } else { lista = lista.slice(0, 3); const p = lista.map(([, x], i) => x * x * [1, 0.45, 0.25][i]), s = p.reduce((q, w) => q + w, 0); let r = this.r() * s; a = lista[0][0]; for (let i = 0; i < p.length; i++) { r -= p[i]; if (r <= 0) { a = lista[i][0]; break; } } }
-    if (['envio', 'tela', 'abas', 'tampada', 'empurra'].includes(a)) { this.repete = a === this.ultima ? this.repete + 1 : 0; this.ultima = a; }
+    if (['envio', 'tela', 'abas', 'tampada', 'empurra', 'bicuda'].includes(a)) { this.repete = a === this.ultima ? this.repete + 1 : 0; this.ultima = a; }
     const dur = { recuar: 14, aproximar: 12, esperar: 8 + Math.floor((1 - n.ritmo) * 34), defesa: 18, saltarSobre: 8, saltarFora: 8 }[a] ?? 5;
     if (a === 'defesa' && !f.carregando && ['saltoPrep', 'ar', 'mergulhoPrep'].includes(v.est)) { this.plano = { acao: a, ate: this.t + 34, ini: this.t }; this.conta = 30; return; }
     if (a === 'envio' && n.memoria && this.habito('rolar') > 0.3 && this.r() < 0.5) { this.pend = { acao: 'envio', falta: 10 }; a = 'esperar'; }
@@ -139,7 +140,7 @@ export class Fernandinho {
     if (!p || this.t > p.ate) return c; const f = l.f, para = this.v.x > f.x ? 'dir' : 'esq', fora = para === 'dir' ? 'esq' : 'dir', um = this.t % 2 === 0;
     switch (p.acao) {
       case 'envio': c.desenhar = um; break; case 'tela': c.tela = um; break; case 'abas': c.baixo = true; c.desenhar = um; break;
-      case 'tampada': c.riscar = um; break; case 'empurra': c.marcar = um; break; case 'defesa': c.defender = true; break;
+      case 'tampada': c.riscar = um; break; case 'empurra': c.marcar = um; break; case 'bicuda': c.chutar = um; break; case 'defesa': c.defender = true; break;
       case 'recuar': c[fora] = true; break; case 'aproximar': c[para] = true; break;
       case 'saltarSobre': c[para] = true; c.cima = true; break; case 'saltarFora': c[fora] = true; c.cima = true; break;
     } return c;

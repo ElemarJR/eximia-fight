@@ -187,6 +187,23 @@ Para os dois lados, defender custa recurso. Pressionar a guarda do Fernandinho l
 | Sucesso | Devolve 1 de Tinta, interrompe a carga do raio grande e apaga até 3 janelas. Defendido, soma 2 ao Processamento |
 | Falha | Defendido, deixa em desvantagem de 8 t: a até 1,19 u, dá para levar uma Tampada (7 t). No vazio, fica exposto por 18 t |
 
+### 6.3.1 Chutes
+
+Pedidos pelo Elemar em 29/12/2026. O vídeo não mostra chutes, então os números são **proposta**, ajustados para não virar o golpe certo para tudo.
+
+| Campo | Kickoff | Rasteira | Voadora |
+|---|---|---|---|
+| Comando | Chutar | Baixo + Chutar | Chutar, no ar |
+| Preparação | 8 t | 9 t | 6 t |
+| Execução | 4 t | 4 t | 9 t |
+| Alcance | 1,35 u, com 0,3 u de avanço | 1,3 u, com 0,2 u de avanço, rente ao chão | 1,35 u |
+| Dano | 55 | 45 | 55 |
+| Recuperação | 15 t | 20 t | Até o pouso |
+| Sucesso | Afasta 1,3 u: abre espaço para desenhar | Derruba e lança a 1,6 u | Afasta 1 u |
+| Falha | Defendido, deixa em desvantagem de 7 t | Defendida, deixa em desvantagem de 12 t. Não pega quem está no ar | Depende da altura |
+
+Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os pés no piso, não em cima de construção.
+
 ### 6.4 Escopo Fechado (parede)
 
 | Campo | Definição |
@@ -337,6 +354,21 @@ Para os dois lados, defender custa recurso. Pressionar a guarda do Fernandinho l
 | Recuperação | 12 t |
 | Sucesso | Interrompe a aproximação, com vantagem de 2 t |
 | Falha | Defendida, deixa em desvantagem de 1 t. Não funciona em Carregando |
+
+### 7.1.1 Bicuda (chute)
+
+| Campo | Definição |
+|---|---|
+| Origem | **Proposta**, pedida pelo Elemar em 29/12/2026 |
+| Gatilho da IA | Jogador a menos de 2,3 u, no chão. Pesa mais quando ele está exposto ou quando o Fernandinho está encurralado |
+| Comando reservado | Chutar |
+| Preparação | 11 t |
+| Execução | 4 t, com o laptop recolhido junto ao corpo |
+| Alcance | 1,4 u, com 0,4 u de avanço |
+| Dano | 55, e empurra 1,6 u. Tira 1 ponto da parede |
+| Recuperação | 17 t |
+| Sucesso | Joga o jogador para a distância em que os raios funcionam |
+| Falha | Defendida, deixa em desvantagem de 8 t. Não funciona em Carregando |
 
 ### 7.2 Envio Rápido (raio rápido)
 
@@ -522,8 +554,12 @@ Vantagem é a diferença de ticks até cada um poder agir. Positiva favorece que
 | Riscar 3 | 8 | 4 | 16 | 28 | 50 | 1,2 u | Derruba | −6 |
 | Marcar | 18 | 4 | 18 | 40 | 90 | 1,7 u | +2 | −8 |
 | Riscar no ar | 5 | 6 | Pouso | – | 40 | 1,2 u | Depende da altura | Depende da altura |
+| Kickoff | 8 | 4 | 15 | 27 | 55 | 1,35 u | −2, a 1,3 u | −7 |
+| Rasteira | 9 | 4 | 20 | 33 | 45 | 1,3 u | Derruba | −12 |
+| Voadora | 6 | 9 | Pouso | – | 55 | 1,35 u | Depende da altura | Depende da altura |
 | Ponto Final | 10 | Até tocar | 16, ou 24 no vazio | – | 60 a 300 | Diagonal | A versão alta derruba | Faísca |
 | Tampada | 7 | 3 | 12 | 22 | 60 | 1,1 u | +2 | −1 |
+| Bicuda | 11 | 4 | 17 | 32 | 55 | 1,4 u | −4, a 1,6 u | −8 |
 | Empurra Pauta | 18 | 5 | 20 | 43 | 70 ou 110 | 2,1 u | Derruba | Ignora defesa |
 | Envio Rápido | 24 | Projétil | 22 | 46 | 80 | Arena | Empurra 1 u | Depende da distância |
 | Muitas Abas | 30 | 20 + 150 | 16 | – | 40 | 3,2 u | Empurra 2 u | Desliza |

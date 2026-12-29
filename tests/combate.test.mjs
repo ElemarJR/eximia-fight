@@ -8,11 +8,14 @@ function rodar(l, n, fe = () => '', ff = () => '', pare) { const evs = []; const
 const uma = (s, em = 0) => (t) => (t === em ? s : '');
 const quando = (evs, tipo, f = () => true) => evs.find((e) => e.tipo === tipo && f(e))?.rel;
 
-for (const [nome, bot, q] of [['riscar1', 'riscar', 'e'], ['marcar', 'marcar', 'e'], ['tampada', 'riscar', 'f'], ['empurra', 'marcar', 'f']]) test(`tempos de ${nome}`, () => {
+for (const [nome, bot, q] of [['riscar1', 'riscar', 'e'], ['marcar', 'marcar', 'e'], ['chute', 'chutar', 'e'], ['bicuda', 'chutar', 'f'], ['tampada', 'riscar', 'f'], ['empurra', 'marcar', 'f']]) test(`tempos de ${nome}`, () => {
   const g = D.golpes[nome], l = nova(7.5, 8.6), A = l[q], B = l[q === 'e' ? 'f' : 'e']; let livreA, livreB, bateu; const f = uma(bot);
   rodar(l, 90, q === 'e' ? f : undefined, q === 'f' ? f : undefined, () => { if (!bateu && l.eventos.some((e) => e.tipo === 'acerto')) bateu = l.tick; if (bateu && livreA === undefined && A.est === 'parado') livreA = l.tick; if (bateu && livreB === undefined && B.est === 'parado') livreB = l.tick; return false; });
   const ini = 2; assert.equal(bateu - ini, g.prep); assert.equal(livreA - ini, g.prep + g.exec + g.recup); if (g.atordoa) assert.equal(livreB - livreA, g.atordoa - g.exec - g.recup);
 });
+test('rasteira: agachado e chutar derruba; de pé, não', () => { let l = nova(7.5, 8.6), ev = rodar(l, 40, (t) => (t < 3 ? 'baixo chutar' : '')); assert.ok(ev.some((e) => e.tipo === 'golpe' && e.golpe === 'rasteira')); assert.ok(ev.some((e) => e.tipo === 'lancado' && e.quem === 'f')); assert.equal(l.f.vida, 1000 - D.golpes.rasteira.dano); l = nova(7.5, 8.6); ev = rodar(l, 40, uma('chutar')); assert.ok(!ev.some((e) => e.tipo === 'lancado')); });
+test('voadora acerta no ar, uma vez por salto', () => { const l = nova(6.4, 8.6), ev = rodar(l, 70, (t) => (t === 0 ? 'cima dir' : t < 24 ? 'dir' : t % 2 ? 'chutar' : '')); assert.equal(ev.filter((e) => e.tipo === 'golpe' && e.golpe === 'voadora').length, 1); assert.equal(ev.filter((e) => e.tipo === 'acerto' && e.golpe === 'voadora').length, 1); });
+test('chute defendido não passa, e quem defendeu responde antes', () => { const l = nova(7.5, 8.6), ev = rodar(l, 45, uma('chutar', 6), (t) => (t < 20 ? 'defender' : '')); assert.ok(ev.some((e) => e.tipo === 'defende')); assert.equal(l.f.vida, 1000); const g = D.golpes.chute; assert.ok(g.exec + g.recup > g.bloqueio); });
 test('sequência de riscar: 120 e +1 de Tinta', () => { const l = nova(7.4, 8.6); l.e.rec = 4; rodar(l, 60, (t) => (t % 4 === 0 ? 'riscar' : ''), undefined, (k) => k.f.est === 'caido'); assert.equal(l.f.vida, 880); assert.equal(l.e.rec, 5); });
 test('sequência em Carregando: 150 e destrava', () => { const l = nova(7.4, 8.6); l.travar(l.f, 180); rodar(l, 60, (t) => (t % 4 === 0 ? 'riscar' : ''), undefined, (k) => k.f.est === 'caido'); assert.equal(l.f.vida, 850); assert.equal(l.f.carregando, 0); });
 test('parede segura três raios rápidos', () => { const l = nova(4, 11); rodar(l, 30, uma('desenhar')); for (let i = 0; i < 3; i++) { assert.ok(l.parede); rodar(l, 60, undefined, uma('desenhar')); } assert.equal(l.parede, null); assert.equal(l.e.vida, 1000); });

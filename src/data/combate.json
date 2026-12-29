@@ -177,6 +177,48 @@
    "peso": "leve",
    "empurra": 0.2
   },
+  "chute": {
+   "prep": 8,
+   "exec": 4,
+   "recup": 15,
+   "alcance": 1.35,
+   "y0": 0.7,
+   "y1": 1.6,
+   "dano": 55,
+   "atordoa": 17,
+   "bloqueio": 12,
+   "peso": "leve",
+   "empurra": 1.3,
+   "avanco": 0.3
+  },
+  "rasteira": {
+   "prep": 9,
+   "exec": 4,
+   "recup": 20,
+   "alcance": 1.3,
+   "y0": 0,
+   "y1": 0.5,
+   "dano": 45,
+   "atordoa": 0,
+   "bloqueio": 12,
+   "peso": "leve",
+   "derruba": true,
+   "lanca": 1.6,
+   "avanco": 0.2
+  },
+  "voadora": {
+   "prep": 6,
+   "exec": 9,
+   "recup": 0,
+   "alcance": 1.35,
+   "y0": 0.1,
+   "y1": 1.2,
+   "dano": 55,
+   "atordoa": 18,
+   "bloqueio": 12,
+   "peso": "leve",
+   "empurra": 1
+  },
   "pontoFinal": {
    "custo": 1,
    "prep": 10,
@@ -205,6 +247,21 @@
    "peso": "leve",
    "empurra": 1.2,
    "avanco": 0.5,
+   "parede": 1
+  },
+  "bicuda": {
+   "prep": 11,
+   "exec": 4,
+   "recup": 17,
+   "alcance": 1.4,
+   "y0": 0.5,
+   "y1": 1.5,
+   "dano": 55,
+   "atordoa": 17,
+   "bloqueio": 13,
+   "peso": "leve",
+   "empurra": 1.6,
+   "avanco": 0.4,
    "parede": 1
   },
   "empurra": {

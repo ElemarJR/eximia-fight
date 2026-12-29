@@ -6,6 +6,7 @@ export const PERFIS = {
   equilibrado: { atraso: 20, erro: 0.14, faisca: 0.65, queda: 0.7, alto: 0.45, ritmo: 0.85, pune: 0.55 },
   forte: { atraso: 15, erro: 0.05, faisca: 0.92, queda: 0.95, alto: 0.8, ritmo: 1, pune: 0.95 },
   soLeve: { vicio: 1, atraso: 18 }, soMarcar: { vicio: 1, atraso: 18 }, soMergulho: { vicio: 1, atraso: 18 }, soDegrau: { vicio: 1, atraso: 18 }, soRampa: { vicio: 1, atraso: 18 }, soParede: { vicio: 1, atraso: 18 }, soDefesa: { vicio: 1, atraso: 18 }, soFuga: { vicio: 1, atraso: 18 }, soRolar: { vicio: 1, atraso: 18 },
+  soChute: { vicio: 1, atraso: 18 }, soRasteira: { vicio: 1, atraso: 18 }, soVoadora: { vicio: 1, atraso: 18 }, soChuteLonge: { vicio: 1, atraso: 18 },
   soDoisRiscos: { vicio: 1, atraso: 18 }, soDoisRiscos3: { vicio: 1, atraso: 18, dedo: 3 }, soDoisRiscos6: { vicio: 1, atraso: 18, dedo: 6 }, soRiscarAr: { vicio: 1, atraso: 18 }, soMarcarLonge: { vicio: 1, atraso: 18 }, soMarcarParado: { vicio: 1, atraso: 18 }, soParedeEspera: { vicio: 1, atraso: 18 },
 };
 const SOLO = new Set(['parado', 'andar', 'agachado', 'correr', 'correrPrep']);
@@ -99,6 +100,10 @@ export class Robo {
   }
   // ---- vícios: uma ideia só, repetida ----
   soLeve(c) { if (this.d > 1.6) { c[this.fr] = true; c.correr = true; } else c.riscar = this.um; }
+  soChute(c) { if (this.d > 1.75) { c[this.fr] = true; c.correr = true; } else c.chutar = this.um; }
+  soRasteira(c) { if (this.d > 1.7) { c[this.fr] = true; c.correr = true; } else { c.baixo = true; c.chutar = this.um; } }
+  soVoadora(c, l, e) { if (e.est === 'ar') { c.chutar = this.um && e.t > 20; return; } if (this.d > 4) this.corre(c); else { c.cima = this.um; if (this.d > 1) c[this.fr] = true; } }
+  soChuteLonge(c, l, e, v) { if (v.car) return this.d > 1.7 ? this.corre(c) : void (c.riscar = this.um); if (this.d > 1.95) c[this.fr] = true; else if (this.d > 1.6) c.chutar = this.um; else c[this.tr] = true; }
   soMarcar(c) { if (this.d > 1.9) { c[this.fr] = true; c.correr = true; } else c.marcar = this.um; }
   soMergulho(c, l, e) { if (l.faisca) return this.apara(c, l); if (this.d > 3.8) { c[this.fr] = true; c.correr = true; } else if (e.est === 'ar') c.marcar = this.um && e.t > 12; else { c.cima = this.um; if (this.d > 1.4) c[this.fr] = true; } }
   soDegrau(c, l, e) { if (l.faisca) return this.apara(c, l); const n = l.degraus?.blocos.length || 0; if (e.est === 'ar') c.marcar = this.um && e.t > 11; else if (e.y > 1.1) { c.cima = this.um; if (this.d > 1.6) c[this.fr] = true; } else if (this.d > 5) { c[this.fr] = true; c.correr = true; } else if (e.rec > 1 || n) { c.baixo = true; c.desenhar = this.um; } else c.defender = true; }
