@@ -40,7 +40,7 @@ const CARA = {
   briga: { browDown: 0.45, mouthSmile: 0.3, eyeSquint: 0.25 },
   mudo: { browDown: 0.2, mouthPucker: 0.25 }, mudoDor: { eyeBlink: 1, browDown: 0.6 },
   gargalha: { mouthSmile: 1, jawOpen: 0.9, mouthUpperUp: 0.5, eyeBlink: 0.45, eyeSquint: 0.8, browOuterUp: 0.7, browInnerUp: 0.4 },
-  gana: { browInnerUp: 0.45, browOuterUp: 0.7, mouthSmile: 1, mouthUpperUp: 0.35, eyeWide: 1, jawOpen: 0.06 },
+  gana: { browInnerUp: 0.6, browOuterUp: 0.9, mouthSmile: 1, mouthUpperUp: 0.6, eyeWide: 1, jawOpen: 0.07 },
   forcaQ: { browDown: 1.35, eyeWide: 0.9, mouthUpperUp: 1.3, mouthLowerDown: 1.35, mouthSmile: 0.35, mouthFrown: 0.45, noseSneer: 1, jawOpen: 0.05 },
   forca: { browDown: 1, eyeSquint: 0.65, mouthUpperUp: 0.95, mouthLowerDown: 0.95, mouthSmile: 0.55 },
   grito: { browDown: 0.8, eyeWide: 0.6, jawOpen: 0.72, mouthUpperUp: 0.25, mouthSmile: 0.55 },
@@ -73,10 +73,11 @@ export class Personagem {
     else { grupo = new T.Group(); cena.scale.multiplyScalar(esc); cena.position.set(-(cx.min.x + cx.max.x) / 2 * esc, -cx.min.y * esc, 0); grupo.add(cena); }
     // modelo olha para +Z; o boneco olha para +X
     this.giro = new T.Group(); this.giro.rotation.y = Math.PI / 2; this.giro.add(grupo); this.grupo = grupo; this.ossos = ossos; boneco.raiz.add(this.giro); boneco.raiz.updateMatrixWorld(true);
-    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
+    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? 0.42 : /^olho_/.test(o.name) ? 0.34 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
     const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
     this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary) this.faces.push(o); });
+    if (boneco.quem === 'f') this.olhoGrande(0.85, 0.125);
     // orientação de repouso de cada osso, em relação à raiz, já com o membro alinhado ao do boneco
     const inv = new T.Matrix4().copy(boneco.raiz.matrixWorld).invert(), Q = (o) => { const m = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = new T.Quaternion(); m.decompose(new T.Vector3(), q, new T.Vector3()); return q; }, V = (o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); this.rep = {};
     for (const k of ORDEM) { const o = ossos[k]; if (!o) continue; const [, prox] = SEGUE[k], q = Q(o); let al = new T.Quaternion(); if (prox && ossos[prox] && /^(braco|ante|perna|canela)/.test(k)) al.setFromUnitVectors(V(ossos[prox]).sub(V(o)).normalize(), BAIXO); this.rep[k] = { q, al, prop: k }; if (/^mao/.test(k)) al.copy(this.rep['ante' + k.slice(-1)]?.al || al); }
@@ -94,6 +95,11 @@ export class Personagem {
     this.solo = {}; for (const k of ['peD', 'peE']) if (ossos[k]) { const ps = []; ossos[k].traverse((o) => { if (o.isBone) ps.push([o, V(o).y]); }); this.solo[k] = ps; }
     this.rostoAtual = {}; this.raioCab = 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
     this.q1 = new T.Quaternion(); this.q2 = new T.Quaternion(); this.q3 = new T.Quaternion(); this.m = new T.Matrix4(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.seguir();
+  }
+  // no jogo os olhos são maiores que no modelo oficial, para a expressão ser lida de longe. Pálpebras, sobrancelhas e olhos crescem juntos
+  olhoGrande(k, R) {
+    const ms = [], c = {}; this.grupo.traverse((o) => { if (!o.isSkinnedMesh || !/^(cabeca|olho_|palpebra|cilio|sobranc)/.test(o.name)) return; const M = new T.Matrix4().multiplyMatrices(o.skeleton.bones[0].matrixWorld, o.skeleton.boneInverses[0]).multiply(o.bindMatrix); ms.push([o, M]); if (/^olho_/.test(o.name)) { o.geometry.computeBoundingBox(); c[o.name] = o.geometry.boundingBox.getCenter(new T.Vector3()).applyMatrix4(M); } }); const cs = Object.values(c); if (cs.length < 2) return; const v = new T.Vector3(), d = new T.Vector3();
+    for (const [o, M] of ms) { const g = o.geometry = o.geometry.clone(), P = g.attributes.position, N = new Float32Array(P.count * 3), I = M.clone().invert(), mo = g.morphAttributes.position || [], nm = mo.map((a) => { const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) f.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); return f; }); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); let e = 0; for (const q of cs) { d.subVectors(v, q); const u = Math.hypot(d.x, d.y, d.z) / R; if (u < 1) { const w = k * (1 - u * u) * (1 - u * u); v.set(q.x + d.x * (1 + w * 0.45), q.y + d.y * (1 + w), q.z + d.z * (1 + w)); e = Math.max(e, w); } } v.applyMatrix4(I).toArray(N, i * 3); if (e) for (const f of nm) for (let j = 0; j < 3; j++) f[i * 3 + j] *= 1 + e; } g.setAttribute('position', new T.BufferAttribute(N, 3)); if (nm.length) g.morphAttributes.position = nm.map((f, i) => { const a = new T.BufferAttribute(f, 3); a.name = mo[i].name; return a; }); }
   }
   // chamado depois de aplicar(): copia a rotação de cada junta do boneco para o osso correspondente
   seguir() {

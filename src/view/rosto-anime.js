@@ -1,5 +1,5 @@
 // Rosto desenhado dos quadros de anime: olhos grandes, sobrancelha e boca de quadrinho, presos à cabeça do modelo.
-import * as T from 'three';
+import * as T from 'three'; import { LISO } from './anime.js';
 const W = 256, tela = (w, h, des) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; des(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 const TINTA = '#0a0710';
 // olho: desenhado para o olho da direita de quem olha; o outro é espelhado. O canto de dentro fica à esquerda
@@ -29,10 +29,11 @@ export class RostoAnime {
     const pl = (w, h, esp) => { const q = new T.PlaneGeometry(w, h); if (esp) { const u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); } const x = new T.Mesh(q, new T.MeshBasicMaterial({ map: this.tx.raiva, transparent: true, toneMapped: false, depthWrite: false, side: T.DoubleSide })); x.userData.semContorno = true; x.renderOrder = 3; this.g.add(x); return x; }, t = quem === 'e' ? 0.205 : 0.215;
     this.o1 = pl(t, t); this.o2 = pl(t, t, true); const sl = quem === 'e' ? 0.145 : 0.15; this.L = new T.Vector3(); this.s1 = pl(sl, sl / 2); this.s2 = pl(sl, sl / 2, true); this.b = pl(quem === 'e' ? 0.27 : 0.29, quem === 'e' ? 0.215 : 0.23); this.q = new T.Quaternion(); this.R = new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2, 0)); this.F = new T.Vector3(); this.U = new T.Vector3();
   }
-  mostrar(Q, cabeca) {
+  mostrar(Q, cabeca, cam) {
     this.g.visible = !!Q; for (const o of this.olhos) o.visible = !Q; if (!Q) return; const [ol, bo] = CENA[Q.qual][this.quem], M = this.ref, D = M.olho_D, E = M.olho_E, B = M.dentes || M.dentes_sup; if (!D || !E || !B) { this.g.visible = false; return; }
     for (const [x, k] of [[this.o1, ol], [this.o2, ol], [this.b, bo], [this.s1, ol === 'pavor' ? 'sP' : 'sR'], [this.s2, ol === 'pavor' ? 'sP' : 'sR']]) if (x.material.map !== this.tx[k]) x.material.map = this.tx[k];
     cabeca.getWorldQuaternion(this.q); this.F.set(1, 0, 0).applyQuaternion(this.q); this.U.set(0, 1, 0).applyQuaternion(this.q); const po = (x, v, f, u) => { x.position.copy(v).applyMatrix4(this.osso.matrixWorld).addScaledVector(this.F, f).addScaledVector(this.U, u); x.quaternion.copy(this.q).multiply(this.R); };
     const e = this.quem === 'e', fo = e ? 0.054 : 0.076, su = (e ? 0.118 : 0.108) + (ol === 'pavor' ? 0.022 : 0); po(this.s1, E, e ? 0.060 : 0.080, su); po(this.s2, D, e ? 0.060 : 0.080, su); this.L.copy(this.s2.position).sub(this.s1.position).normalize().multiplyScalar(e ? 0.012 : 0.018); this.s1.position.add(this.L); this.s2.position.sub(this.L); po(this.o1, E, fo, 0.012); po(this.o2, D, fo, 0.012); po(this.b, B, e ? 0.07 : 0.172, (e ? -0.012 : 0.066) - (bo === 'grito' ? 0.030 : 0));
+    { const l = LISO[this.quem], v = this.V ||= new T.Vector3(), p = (i, o, r) => { v.copy(o.position).applyMatrix4(cam.matrixWorldInverse); l[i].value.set(v.x, v.y, v.z, r); }; p(0, this.b, e ? 0.17 : 0.23); p(1, this.o1, 0.115); p(2, this.o2, 0.115); }
   }
 }
