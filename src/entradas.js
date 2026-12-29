@@ -5,13 +5,13 @@ import { op, guardar } from './opcoes.js';
 export const ACOES = [
   ['esq', 'Andar para a esquerda', ['KeyA', 'ArrowLeft']], ['dir', 'Andar para a direita', ['KeyD', 'ArrowRight']],
   ['cima', 'Saltar', ['KeyW', 'ArrowUp']], ['baixo', 'Agachar', ['KeyS', 'ArrowDown']], ['correr', 'Correr', ['ShiftLeft', 'ShiftRight']],
-  ['riscar', 'Riscar', ['KeyJ']], ['marcar', 'Marcar', ['KeyK']], ['desenhar', 'Desenhar', ['KeyL']], ['defender', 'Defender', ['Space']],
+  ['riscar', 'Riscar', ['KeyJ']], ['marcar', 'Marcar', ['KeyK']], ['chutar', 'Chutar', ['KeyU', 'KeyI']], ['desenhar', 'Desenhar', ['KeyL']], ['defender', 'Defender', ['Space']],
 ];
 const NOMES = { Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: '⌫' };
 export const nomeTecla = (c) => NOMES[c] || c.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ');
 export const teclaDe = (acao) => nomeTecla(op.teclas[acao] || ACOES.find((a) => a[0] === acao)[2][0]);
 // botões do controle, no padrão dos navegadores. 9 é Start e fica fixo na pausa
-const BOTOES = { cima: 0, desenhar: 1, riscar: 2, marcar: 3, defender: 5, correr: 7 };
+const BOTOES = { cima: 0, desenhar: 1, riscar: 2, marcar: 3, chutar: 4, defender: 5, correr: 7 };
 const NOME_BOTAO = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Voltar', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
 export const botaoDe = (a) => { const b = op.botoes[a] ?? BOTOES[a]; return b === undefined ? '' : NOME_BOTAO[b] || 'Botão ' + b; };
 const RESERVADAS = new Set(['Escape', 'KeyM', 'KeyH', 'Period']);
@@ -46,7 +46,7 @@ export class Entradas {
   ler() {
     const c = vazio();
     for (const k in this.press) if (this.press[k] && this.mapa[k]) c[this.mapa[k]] = true;
-    for (const b in this.toque) if (this.toque[b]) c[b] = true;
+    for (const b in this.toque) if (this.toque[b]) c[b === 'sobe' ? 'cima' : b] = true;
     for (const b in this.pulso) { c[b] = true; delete this.pulso[b]; }
     const g = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected);
     if (g) {
@@ -58,11 +58,11 @@ export class Entradas {
   }
   // Botão do controle apertado agora mesmo (para menus)
   apertou(i) { const g = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected), v = !!g?.buttons[i]?.pressed, a = (this.gp ||= {})[i]; this.gp[i] = v; return v && !a; }
-  // Direcional deslizante à esquerda, quatro botões à direita. Empurrar até a borda corre.
+  // Direcional deslizante à esquerda, seis botões à direita, com o de saltar maior e no canto do polegar. Empurrar até a borda corre.
   ligarToque(raiz) {
     const dir = raiz.querySelector('#tdir'), bola = dir.firstElementChild, T = this.toque; let id = null, cx = 0, cy = 0;
-    const mover = (t) => { const r = dir.offsetWidth / 2; let x = (t.clientX - cx) / r, y = (t.clientY - cy) / r; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } bola.style.transform = `translate(${x * r * 0.55}px,${y * r * 0.55}px)`; T.esq = x < -0.32; T.dir = x > 0.32; T.cima = y < -0.55; T.baixo = y > 0.55; T.correr = Math.abs(x) > 0.86; };
-    const fim = () => { id = null; bola.style.transform = ''; for (const k of ['esq', 'dir', 'cima', 'baixo', 'correr']) T[k] = false; };
+    const mover = (t) => { const r = dir.offsetWidth / 2; let x = (t.clientX - cx) / r, y = (t.clientY - cy) / r; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } bola.style.transform = `translate(${x * r * 0.55}px,${y * r * 0.55}px)`; T.esq = x < -0.32; T.dir = x > 0.32; T.sobe = y < -0.78 && Math.abs(x) < 0.5; T.baixo = y > 0.55; T.correr = Math.abs(x) > 0.86; };
+    const fim = () => { id = null; bola.style.transform = ''; for (const k of ['esq', 'dir', 'sobe', 'baixo', 'correr']) T[k] = false; };
     dir.addEventListener('pointerdown', (e) => { id = e.pointerId; dir.setPointerCapture(id); const b = dir.getBoundingClientRect(); cx = b.left + b.width / 2; cy = b.top + b.height / 2; mover(e); e.preventDefault(); });
     dir.addEventListener('pointermove', (e) => { if (e.pointerId === id) mover(e); }); for (const n of ['pointerup', 'pointercancel']) dir.addEventListener(n, (e) => { if (e.pointerId === id) fim(); });
     for (const b of raiz.querySelectorAll('[data-a]')) {

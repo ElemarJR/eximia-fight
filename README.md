@@ -18,6 +18,7 @@ A primeira versão tem aula, treino e três níveis de dificuldade. O [Elemarzin
 | Correr | `Shift` |
 | Riscar, golpe rápido | `J` |
 | Marcar, golpe forte | `K` |
+| Chutar | `U` |
 | Desenhar uma parede | `L` |
 | Defender | `Espaço` |
 

@@ -4,6 +4,7 @@ import { Luta, vazio, DADOS as D } from './sim/sim.js';
 export class Aula {
   constructor() { this.luta = new Luta(7); this.passoN = 0; this.montar(); this.lento = 1; this.dica = null; this.feito = false; }
   get titulo() { return ['Desenhe', 'Passe por cima', 'Segure o golpe', 'Agora é a sua vez'][this.passoN]; }
+  get texto() { return ['Ele vai atirar. Desenhe uma parede para se proteger.', 'Ele abriu uma barreira. Corra e salte por cima dela.', 'Ele vem bater de perto. Segure a defesa.', 'O laptop travou. Chegue perto e risque 3 vezes.'][this.passoN]; }
   montar() {
     const l = this.luta, e = l.e, f = l.f; this.t = 0; this.ok = 0; this.acertos = 0; this.erros = 0; this.saiu = false;
     for (const o of [e, f]) { o.vida = D.vida; o.est = 'parado'; o.t = 0; o.golpe = null; o.vx = 0; o.y = 0; o.chao = null; o.dx = 0; o.intocavel = 0; o.combo = 0; }

@@ -17,6 +17,7 @@
 | Modelo do Fernandinho | [fernandinho-3d](https://github.com/ElemarJR/fernandinho-3d), submódulo. A cabeça parte do ICT-FaceKit (MIT) e as mãos do MakeHuman (CC0) | Do Elemar | `personagens/`, versão aliviada dentro de `jogar/index.html` |
 | Imagem do Fernandinho na página | Foto do modelo oficial, tirada na página dele | Do Elemar | `assets/img/fernandinho.webp` |
 | Vídeo de referência e cenas da página | Enviado pelo Elemar | Do Elemar | `assets/` |
+| Quadros dos golpes especiais (8) e artes dos menus (5) | Geradas no Higgsfield com o Nano Banana 3, em 29/12/2026, a pedido e na conta do Elemar. As referências de traço saíram do vídeo dele | Do Elemar | `assets/quadros/`, `assets/menu/` e dentro de `jogar/index.html` |
 | Vozes | Não há | – | Só entram com arquivos fornecidos |
 
-Nenhum recurso pago foi gerado. Nenhum crédito foi gasto.
+As imagens geradas consumiram créditos do Higgsfield: 15 nos quadros dos golpes e 1,5 por pedido nos menus.
