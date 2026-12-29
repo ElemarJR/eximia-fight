@@ -42,7 +42,7 @@ npm run movimentos   # grava os golpes no modelo oficial de cada um
 - [x] **A luta inteira, com bonecos.** Três níveis, aula, treino e a abertura do vídeo.
 - [x] **O Elemarzinho de verdade.** Modelo em 3D com rosto, expressão e movimentos próprios.
 - [x] **O Fernandinho de verdade.** O mesmo para ele, com o laptop nas mãos.
-- [ ] **Mais perto do vídeo.** Luz, raio, fogo, madeira, piso que quebra, quadros de anime e o desfecho já mudaram. Faltam a expressão do Fernandinho, o impulso da arrancada e a parede entre os dois.
+- [ ] **Mais perto do vídeo.** Luz, raio, fogo, madeira, piso que quebra, quadros de anime e o desfecho já mudaram. Faltam a expressão do Fernandinho, o traço dos quadros de anime e um palco mais cheio.
 - [ ] **Um Fernandinho mais esperto.** Ler melhor o salto e o mergulho, e acertar a dificuldade com gente jogando.
 - [ ] **Vozes e celular.** Interjeições gravadas pelos dois e jogo fluido em telefones comuns.
 - [ ] **Em aberto:** jogar com o Fernandinho.

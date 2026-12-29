@@ -36,7 +36,7 @@ float bi=bu*(.72+.62*n1),bo=R*(.66+.24*n1+.22*n2);float ba=smoothstep(bi,bi+.16*
 float g=n1*.30+n2*.38+n3*.20+d*.12;float A=ba*smoothstep(.27+.34*v,.36+.34*v,g);
 float ri=pow(1.-abs(2.*n2-1.),3.),r3=pow(1.-abs(2.*n3-1.),2.6);float bri=clamp(ri*.75+r3*.45,0.,1.);
 vec3 m=mix(vec3(.20,.035,.002),vec3(.92,.25,.008),smoothstep(.30,.64,g));m=mix(m,vec3(.24,.055,.006),smoothstep(.45,.68,d)*.75);m=mix(m,vec3(1.7,1.12,.24),bri*bri*(.35+.75*smoothstep(R,bi,r))*(1.-.7*v));m+=vec3(1.0,.42,.05)*exp(-pow((r-bi)/(.10*R),2.))*.55*(1.-v);
-A*=smoothstep(1.,.55,v)*smoothstep(.0,.30,wy);gl_FragColor=vec4(m*A,A);return;}
+A*=smoothstep(1.,.55,v)*smoothstep(.06,.62,wy);gl_FragColor=vec4(m*A,A);return;}
 else{float n=exp(-r*r*6.)*(1.-r);o=c*n*(1.-v)*(1.-v)*.42;}o*=k;gl_FragColor=vec4(o,clamp(max(o.r,max(o.g,o.b))*.75,0.,.92));}` })); m.visible = false; m.renderOrder = 8; m.frustumCulled = false; s.add(m); this.l.push({ m, t: 1, d: 1 }); } this.i = 0; this.q = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
   }
   // tipo: estrela, anel ou clarao. chao: deitado no piso

@@ -28,7 +28,7 @@ export class Efeitos {
   // pancada: estrela, anel, riscos finos e um clarão curto
   pancada(x, y, z, cor, f, dir = 0) {
     this.est.novo('estrela', x, y, z + 0.1, 0.44 + 0.30 * f, cor, 9 + 4 * f); if (f > 0.5) { this.est.novo('anel', x, y, z, 0.75 + 0.7 * f, cor, 12 + 5 * f, { k: 0.32 }); this.est.novo('clarao', x, y, z - 0.1, 0.9 * f, cor, 6, { k: 0.16 }); }
-    this.p.risco(x, y, z, 20 + 60 * f, cor, 0.11 + 0.15 * f, 0.012 + 0.006 * f, { dx: dir * 0.07 * f, comp: 1.9 + f * 0.6, vida: 16 + 10 * f }); this.p.brasa(x, y, z, 5 + 9 * f, cor, 0.4);
+    this.p.risco(x, y, z, 18 + 34 * f, cor, 0.11 + 0.15 * f, 0.012 + 0.006 * f, { dx: dir * 0.07 * f, comp: 1.9 + f * 0.6, vida: 16 + 10 * f }); this.p.brasa(x, y, z, 5 + 9 * f, cor, 0.4);
   }
   // lascas que passam rente à câmera, no quadro inteiro
   rente(d, n = 52, e = 1) { const c = this.camU; if (!c) return; const F = new T.Vector3(), R = new T.Vector3(1, 0, 0).applyQuaternion(c.quaternion), U = new T.Vector3(0, 1, 0).applyQuaternion(c.quaternion); c.getWorldDirection(F); for (let i = 0; i < n; i++) { const z = 1.7 + Math.random() * Math.random() * 4.4, x = (Math.random() * 2 - 1) * z * 0.62, y = (Math.random() * 1.7 - 0.7) * z * 0.36, q = c.position.clone().addScaledVector(F, z).addScaledVector(R, x).addScaledVector(U, y); if (q.y < 0.05) continue; this.p.lascas(q.x, q.y, q.z, 1, 0.05, (0.10 + Math.random() * 0.16) * e, { vida: 60, dx: d * 0.07, dy: 0.03, dz: 0.03, g: 0.006 }); } }
