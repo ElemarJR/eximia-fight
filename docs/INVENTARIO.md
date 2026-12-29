@@ -14,7 +14,8 @@
 | Sons e música | Sintetizados por código na hora | Próprio | `src/view/som.js` |
 | Modelo do Elemarzinho | [elemarzinho-3d](https://github.com/ElemarJR/elemarzinho-3d), submódulo | Do Elemar | `personagens/`, versão aliviada dentro de `jogar/index.html` |
 | Imagem do Elemarzinho na página | Foto do modelo oficial, tirada na página dele | Do Elemar | `assets/img/elemarzinho.webp` |
-| Modelo do Fernandinho | Em produção em outra conversa | Do Elemar | Ainda não entrou |
+| Modelo do Fernandinho | [fernandinho-3d](https://github.com/ElemarJR/fernandinho-3d), submódulo. A cabeça parte do ICT-FaceKit (MIT) e as mãos do MakeHuman (CC0) | Do Elemar | `personagens/`, versão aliviada dentro de `jogar/index.html` |
+| Imagem do Fernandinho na página | Foto do modelo oficial, tirada na página dele | Do Elemar | `assets/img/fernandinho.webp` |
 | Vídeo de referência e cenas da página | Enviado pelo Elemar | Do Elemar | `assets/` |
 | Vozes | Não há | – | Só entram com arquivos fornecidos |
 

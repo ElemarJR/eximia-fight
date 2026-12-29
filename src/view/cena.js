@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { criarBoneco, pose, aplicar, desenharTela } from './boneco.js'; import { Palco } from './palco.js'; import { Efeitos } from './efeitos.js'; import { Personagem, MED } from './personagem.js'; import { Anime, fundoAnime, jatoAnime } from './anime.js'; import { Abertura } from './abertura.js'; import { DADOS as D } from '../sim/sim.js';
 const GOLPE_RAPIDO = new Set(['golpe', 'mergulho', 'lancado', 'golpeAr']), sv = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); };
 // peças pequenas demais para fazer falta na sombra e no reflexo do chão
-const MIUDEZA = /dente|lingua|olho|palpebra|lente|rebite|ilhos|cadarco|haste/;
+const MIUDEZA = /dente|gengiva|botoes|lingua|olho|palpebra|lente|rebite|ilhos|cadarco|haste/;
 export class Cena {
   constructor(tela) {
     const r = this.r = new T.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__captura }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.0;
@@ -51,7 +51,7 @@ export class Cena {
     let A = null; if (this.modoCam === 'entrada') { const ta = this.tAb + k / 60; A = this.ab = this.abertura.em(ta, this.cam.aspect); for (const q of ['e', 'f']) { const b = this.b[q], g = q === 'e' ? 0 : Math.PI; pos[q] = { ...A[q] }; b.gy = g; b.raiz.position.set(A[q].x, A[q].y, 0); b.raiz.rotation.y = g - (q === 'e' ? 0.26 : -0.26) * (A.lado ? 0.2 : 1) + (q === 'f' ? A.giroF : 0); b.raiz.visible = true; aplicar(b, q === 'e' ? A.pe : A.pf, sua(A.sua)); } this.abertura.mostrar(A, ta, tempo); } else if (this.ab) { this.ab = null; this.abertura.esconder(); this.cam.fov = 30; this.cam.updateProjectionMatrix(); this.v0 = null; }
     if (this.pers) for (const q in this.pers) { this.pers[q].seguir(); this.pers[q].rosto(l[q], l, tempo, this.quadro, sua(0.32), A ? (q === 'e' ? A.caraE : A.caraF) : this.modoCam === 'menu' ? 'briga' : null); }
     const B = this.b.f, ca = f.carregando > 0, env = f.est === 'golpe' && f.golpe === 'envio'; desenharTela(B, (l.raio || (env && f.t >= D.golpes.envio.prep && f.t < D.golpes.envio.prep + 8)) ? 'raio' : ca ? 'carrega' : f.est === 'tela' || env ? 'aceso' : 'n', tempo * 1.4, Math.min(8, f.rec), f.recMax, f.trincas, e.x); if (A) desenharTela(B, A.tela, 0, 0, 8, 0);
-    if (B.J.cabelo) { const m = f.vida < 1 ? 1 : f.vida < 500 ? 0.5 : 0; B.J.cabelo.children.forEach((c) => { if (c.userData.b) { c.position.copy(c.userData.b).multiplyScalar(1 + m * 0.14); c.scale.set(1, 1 + m * 1.6, 1); } }); }
+    if (B.J.cabelo) { this.pers?.f?.cabelo?.(f.vida < 1 || (Q && Q.qual === 'trinca') ? 1 : f.vida < 500 || Q ? 0.45 : 0); const m = f.vida < 1 ? 1 : f.vida < 500 ? 0.5 : 0; B.J.cabelo.children.forEach((c) => { if (c.userData.b) { c.position.copy(c.userData.b).multiplyScalar(1 + m * 0.14); c.scale.set(1, 1 + m * 1.6, 1); } }); }
     this.b.e.raiz.updateMatrixWorld(); this.b.e.J.ponta.getWorldPosition(this.ponta); this.ponta.z = Math.max(this.ponta.z, 0.2); this.fx.desenhar(l, k, tempo, pos, this.ponta, this.cam, l.congelado > 0);
     if (A) { const L = this.fx.luzC; L.intensity = 3 * A.luz; L.position.set(A.f.x - 0.55, 1.25, 0.25); } if (this.modoCam === 'menu') this.b.e.raiz.visible = this.b.f.raiz.visible = false;
     // contorno de anime

@@ -1,6 +1,6 @@
 import { build } from 'esbuild'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 // A versão de jogo de cada personagem sai do repositório oficial dele, que é um submódulo. Só refaz quando o original muda
-const OFICIAIS = { elemarzinho: 'personagens/elemarzinho-3d/modelo/elemarzinho_jogo.glb' };
+const OFICIAIS = { elemarzinho: 'personagens/elemarzinho-3d/modelo/elemarzinho_jogo.glb', fernandinho: 'personagens/fernandinho-3d/modelo/fernandinho_jogo.glb' };
 for (const [n, de] of Object.entries(OFICIAIS)) { const para = `modelos/${n}.glb`; if (!fs.existsSync(de)) { if (!fs.existsSync(para)) throw new Error(`Falta o modelo do ${n}. Rode: git submodule update --init`); continue; } if (fs.existsSync(para) && fs.statSync(para).mtimeMs > fs.statSync(de).mtimeMs) continue; fs.mkdirSync('modelos', { recursive: true }); console.log(execFileSync('node', ['tools/aliviar-modelo.mjs', de, para, '40000', '1024']).toString().split('\n')[0]); }
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', loader: { '.json': 'json' }, legalComments: 'none' });
 const M = Object.entries({ e: 'elemarzinho', f: 'fernandinho' }).filter(([, n]) => fs.existsSync(`modelos/${n}.glb`)).map(([q, n]) => `${q}:"${fs.readFileSync(`modelos/${n}.glb`).toString('base64')}"`), modelos = M.length ? `globalThis.__modelos={${M}};` : '';
