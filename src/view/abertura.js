@@ -5,7 +5,7 @@ import { P } from './boneco.js'; import { brilho } from './texturas.js';
 export const DURA = 3.5, TEMPOS = { mergulho: 0.8, lado: 1.4, abre: 1.75, corte: 2.5, arranca: 2.85 };
 const sv = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); }, V = (x, y, z) => new T.Vector3(x, y, z), faixa = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 const mix = (a, b, k) => { const r = {}; for (const i in a) r[i] = a[i] + (b[i] - a[i]) * k; return r; };
-const XE = 5.75, XF = 10.25; // no círculo, perto um do outro; no corte, cada um já está no lugar da luta
+const XE = 6.05, XF = 9.95; // no círculo, perto um do outro; no corte, cada um já está no lugar da luta
 // sons da cena, por instante
 export const SONS = [[0.62, 'voo'], [TEMPOS.lado, 'giro'], [TEMPOS.abre + 0.1, 'abre'], [TEMPOS.arranca, 'arranca']];
 export class Abertura {
@@ -37,8 +37,8 @@ export class Abertura {
     if (t > M.lado && t < M.abre + 0.1) R.giroF = Math.PI * 2 * sv(faixa(t, M.lado, M.abre + 0.1));
     R.risco = sv(faixa(t, 0.7, 1.05)) * (1 - sv(faixa(t, M.abre + 0.1, M.abre + 0.55))); R.luz = sv(faixa(t, M.abre, M.abre + 0.25));
     if (!corte) { // do alto, desce em curva até a vista lateral
-      const k = sv(faixa(t, M.mergulho - 0.25, M.lado)), lento = t * 0.35, d = 8.7 * Math.max(1, 1.62 / as), a = V(15.6 - lento, 13.2 - lento * 0.8, 8.4), m = V(14.2, 4.6, 11.2), b = V(8 - 0.12 * faixa(t, M.lado, M.corte), 1.45, d + 0.2 - 0.35 * faixa(t, M.lado, M.corte)), u = 1 - k;
-      R.cam.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(m, 2 * u * k).addScaledVector(b, k * k); R.alvo.set(8.1 - 0.1 * k, 0.2 + 1.35 * k, 0.6 * u); R.fov = 40 - 10 * k; R.quente = 1 - sv(faixa(t, M.mergulho, M.lado - 0.1));
+      const k = sv(faixa(t, M.mergulho - 0.25, M.lado)), lento = t * 0.35, d = 6.25 * Math.max(1, 1.62 / as), a = V(15.6 - lento, 13.2 - lento * 0.8, 8.4), m = V(16.4, 5.2, 11.6), b = V(8 - 0.12 * faixa(t, M.lado, M.corte), 1.22, d + 0.2 - 0.35 * faixa(t, M.lado, M.corte)), u = 1 - k;
+      R.cam.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(m, 2 * u * k).addScaledVector(b, k * k); R.alvo.set(8.1 - 0.1 * k, 0.2 + 1.08 * k, 0.6 * u); R.fov = 33 - 3 * k; R.quente = 1 - sv(faixa(t, M.mergulho, M.lado - 0.1));
     } else { // atrás do Elemarzinho, câmera baixa: ele se agacha e arranca
       const q = t - M.corte, ar = faixa(t, M.arranca, DURA), an = 2.6 * ar * ar; R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre = { ...corre, inc: -24 }, { ...corre, pD: -52, cD: -92, pE: 84, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
       R.cam.set(4 - 1.36 + an * 0.98, 0.46 + 0.05 * ar, 1.36 - 0.08 * ar); R.alvo.set(9.4 + an * 0.5, 1.75 - 0.3 * ar, -2.5); R.fov = 54 + 8 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;

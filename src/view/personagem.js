@@ -41,7 +41,7 @@ const CARA = {
   briga: { browDown: 0.45, mouthSmile: 0.3, eyeSquint: 0.25 },
   mudo: { browDown: 0.2, mouthPucker: 0.25 }, mudoDor: { eyeBlink: 1, browDown: 0.6 },
   gargalha: { mouthSmile: 0.9, jawOpen: 0.85, mouthUpperUp: 0.5, eyeBlink: 0.28, eyeSquint: 0.7, browOuterUp: 0.7, browInnerUp: 0.4 },
-  gana: { browDown: 1.0, browOuterUp: 0.5, mouthSmile: 0.92, mouthUpperUp: 0.6, mouthLowerDown: 0.8, eyeWide: 0.25, jawOpen: 0.05 },
+  gana: { browDown: 0.42, browOuterUp: 0.55, browInnerUp: 0.18, mouthSmile: 0.95, mouthUpperUp: 0.6, mouthLowerDown: 0.8, eyeWide: 0.25, jawOpen: 0.05 },
   forcaQ: { browDown: 1.35, eyeWide: 0.9, mouthUpperUp: 1.3, mouthLowerDown: 1.35, mouthSmile: 0.35, mouthFrown: 0.45, noseSneer: 1, jawOpen: 0.05 },
   forca: { browDown: 1, eyeSquint: 0.65, mouthUpperUp: 0.95, mouthLowerDown: 0.95, mouthSmile: 0.55 },
   grito: { browDown: 0.8, eyeWide: 0.6, jawOpen: 0.72, mouthUpperUp: 0.25, mouthSmile: 0.55 },

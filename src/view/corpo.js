@@ -71,7 +71,7 @@ export class Corpo {
         const dd = Math.hypot(q.X - f.X, q.Z - f.Z), limiar = (rapido ? 0.09 : 0.075) * (ou.at ? 2.6 : 1);
         if (dt === 0 || dd > 1.1) { f.X = q.X; f.Z = q.Z; f.h = 0; f.at = null; }
         else if (!f.at && (dd > limiar || f.solto)) f.at = { x: f.X, z: f.Z, h: f.h, p: f.p, t: 0, n: rapido ? 0.085 : est === 'pouso' ? 0.08 : 0.17, a: Math.min(0.13, 0.03 + dd * 0.16) };
-        f.solto = false; const tras = -Math.min(24, Math.max(0, (-(q.lx) - 0.07) * 95));
+        f.solto = false; const calmo = est === 'parado' || est === 'defesa' || est === 'bloqueado', tras = -Math.min(calmo ? (this.E ? 13 : 7) : 24, Math.max(0, (-(q.lx) - 0.07) * (calmo ? 45 : 95)));
         if (f.at) { const a = f.at; a.t = Math.min(1, a.t + dt / a.n); const u = ss(0, 1, a.t); f.X = a.x + (q.X - a.x) * u; f.Z = a.z + (q.Z - a.z) * u; f.h = a.h * (1 - u) + a.a * Math.sin(Math.PI * a.t); f.p = a.p * (1 - u) + tras * u - 20 * Math.sin(Math.PI * a.t); if (a.t >= 1) { f.at = null; if (dd > 0.2) this.pisadas.push({ f: 0.25 }); } }
         else { f.h *= Math.pow(0.5, dt * 60); f.p += (tras - f.p) * (dt === 0 ? 1 : 1 - Math.pow(0.7, dt * 60)); } f.fr = q.lx;
       }
