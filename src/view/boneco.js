@@ -82,7 +82,7 @@ export function pose(l, luta, D, tempo, Q) {
     case 'quebrada': return P({ qy: 0.62, tr: 26 + osc * 4, cab: 20, bD: 4, aD: 6, bE: 0, aE: 6, pD: 20, cD: -30, pE: -10, cE: -24, mk: 0 });
     case 'lancado': return P({ ...(E ? {} : { bD: 80, aD: 10, bE: 60, aE: 10, lx: 0.4, ly: 0.62, la: 20, lt: 0 }), qy: 0.62, inc: 52, tr: 26, cab: -30, bD: 100, bE: 70, pD: 58, cD: -20, pE: 40, cE: -20, mk: 40 });
     case 'caido': return t > 28 ? P({ ...(E ? {} : LAP), qy: 0.42, tr: 30, pD: 80, cD: -100, pE: 40, cE: -110, mk: 40 }) : P({ ...(E ? {} : { lx: 0.34, ly: 0.3, la: 10, lt: 10 }), qy: 0.2, inc: 78, tr: 8, cab: -10, bD: 60, aD: 10, bE: -30, pD: 24, cD: -30, pE: 8, cE: -20, mk: 40 });
-    case 'sentado': { const v = Math.sin(tempo * 2.4); return P({ qy: 0.17, tr: -20 + v * 1.2, cab: -6 + v * 2, bD: -34, aD: 6, bE: -38, aE: 6, oD: 20, oE: 20, pD: 92, cD: -14, pE: 80, cE: -44, so: 2, mk: 60 }); }
+    case 'sentado': { const v = Math.sin(tempo * 2.4); return P({ qy: 0.15, tr: -20 + v * 1.2, cab: -6 + v * 2, bD: -34, aD: 6, bE: -38, aE: 6, oD: 20, oE: 20, pD: 97, cD: -4, pE: 124, cE: -68, so: 2, mk: 60 }); }
     case 'paredePrep': { const k = suave(t / 16); return mix(P({ qy: 0.42, tr: 66, cab: -40, bD: 70, aD: 0, bE: -50, aE: 30, pD: 84, cD: -90, pE: -30, cE: -50, mk: 0 }), P({ qy: 0.66, tr: 0, bD: 150, aD: 0, bE: -30, pD: 30, pE: -30, mk: 60 }), k); }
     case 'rampaPrep': return P({ qy: 0.44, tr: 66, cab: -44, bD: 66, aD: 0, bE: -60, aE: 30, pD: 90, cD: -94, pE: -50, cE: -30, mk: 0 });
     case 'subir': return P({ qy: 0.56, tr: 50, cab: -36, bD: 72, aD: 0, bE: -50, aE: 40, ...passo(2.8, 56), mk: 0 });

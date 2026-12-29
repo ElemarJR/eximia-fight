@@ -15,7 +15,7 @@ C={
  'parede-quebra-2':(5.4,11.5,[(38,{},{'tela':1}),(1,{'desenhar':1},{}),('paredeQuebra',{},{}),(20,{},{})]),
  'vidro':(5.0,11.0,[(34,{},{'tela':1})]),
  'raio':(4.6,11.5,[(60,{},{'tela':1}),(24,{'baixo':1},{})]),
- 'telao':(4.6,11.5,[(60,{},{'tela':1}),('telao',{'cima':1},{}),(26,{},{})]),
+ 'telao':(4.6,11.5,[(60,{},{'tela':1}),('telaFim',{},{}),('js:fight.cena.palco.ondular(4,6)',{},{}),(26,{},{})]),
  'janelas':(4.6,12.0,[(1,{},{'baixo':1,'desenhar':1}),(62,{},{})]),
  'mergulho':(3.6,12.0,[(1,{},{'baixo':1,'desenhar':1}),(30,{},{}),(4,{'dir':1,'correr':1},{}),(10,{'dir':1},{}),(20,{'dir':1,'cima':1},{}),(1,{'marcar':1},{}),(8,{},{})]),
  'mergulho-2':(3.6,12.0,[(1,{},{'baixo':1,'desenhar':1}),(30,{},{}),(4,{'dir':1,'correr':1},{}),(10,{'dir':1},{}),(20,{'dir':1,'cima':1},{}),(1,{'marcar':1},{}),(18,{},{})]),
@@ -44,7 +44,7 @@ async def main(pasta, quais='', larg='1280', qual='2'):
         await g.add_style_tag(content='body>*:not(canvas){display:none!important}')
         for q in [q for q in sel if q in C]:
             c=C[q]; await g.evaluate("([xe,xf,pre])=>{fight.comecar('pleno',4);const l=fight.luta();l.e.x=xe;l.f.x=xf;l.e.rec=8;let Q=null;if(pre)eval(pre);window.__Q=Q;const C=fight.cena;C.camX=(xe+xf)/2;C.v0=null;C.quadro=null;fight.cena.seco=true;for(let i=0;i<60;i++)fight.pintar();fight.cena.seco=false}",[c[0],c[1],c[3] if len(c)>3 else ''])
-            await g.evaluate("""async(ps)=>{for(const [n,a,b] of ps){const N=typeof n==='number'?n:240;for(let i=0;i<N;i++){const r=(()=>{const C=fight.cena,D=C.desenhar;const o=C.comp.render;C.comp.render=()=>{};const rr=C.palco.refl.desenhar;C.palco.refl.desenhar=()=>{};try{return fight.avancar(1,a,b)}finally{C.comp.render=o;C.palco.refl.desenhar=rr}})();if(typeof n==='string'&&r.eventos.some(e=>e.tipo===n))break}}
+            await g.evaluate("""async(ps)=>{for(const [n,a,b] of ps){if(typeof n==='string'&&n.startsWith('js:')){eval(n.slice(3));continue}const N=typeof n==='number'?n:240;for(let i=0;i<N;i++){const r=(()=>{const C=fight.cena,D=C.desenhar;const o=C.comp.render;C.comp.render=()=>{};const rr=C.palco.refl.desenhar;C.palco.refl.desenhar=()=>{};try{return fight.avancar(1,a,b)}finally{C.comp.render=o;C.palco.refl.desenhar=rr}})();if(typeof n==='string'&&r.eventos.some(e=>e.tipo===n))break}}
               if(window.__Q){const C=fight.cena;C.quadro={qual:window.__Q,t:14,n:60};const l=fight.luta();C.fx.p.limpar();if(__Q==='faisca')C.fx.evento({tipo:'faisca',x:(l.e.x+l.f.x)/2},l);if(__Q==='trinca'){l.f.trincas=1;C.fx.evento({tipo:'trinca',x:(l.e.x+l.f.x)/2},l)}C.seco=true;for(let i=0;i<14;i++){C.fx.passo(l);C.quadro.t=14;fight.pintar()}C.seco=false}
               fight.pintar()}""",c[2]); await g.screenshot(path=f'{pasta}/{q}.png',timeout=240000)
         await b.close()
