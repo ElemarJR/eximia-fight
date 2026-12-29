@@ -60,6 +60,7 @@ export class Entradas {
   apertou(i) { const g = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected), v = !!g?.buttons[i]?.pressed, a = (this.gp ||= {})[i]; this.gp[i] = v; return v && !a; }
   // Direcional deslizante à esquerda, seis botões à direita, com o de saltar maior e no canto do polegar. Empurrar até a borda corre.
   ligarToque(raiz) {
+    semZoom(raiz.querySelector('#tq') || raiz);
     const dir = raiz.querySelector('#tdir'), bola = dir.firstElementChild, T = this.toque; let id = null, cx = 0, cy = 0;
     const mover = (t) => { const r = dir.offsetWidth / 2; let x = (t.clientX - cx) / r, y = (t.clientY - cy) / r; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } bola.style.transform = `translate(${x * r * 0.55}px,${y * r * 0.55}px)`; T.esq = x < -0.32; T.dir = x > 0.32; T.sobe = y < -0.78 && Math.abs(x) < 0.5; T.baixo = y > 0.55; T.correr = Math.abs(x) > 0.86; };
     const fim = () => { id = null; bola.style.transform = ''; for (const k of ['esq', 'dir', 'sobe', 'baixo', 'correr']) T[k] = false; };
@@ -71,4 +72,13 @@ export class Entradas {
       for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, solta);
     }
   }
+}
+// O Safari do iPhone amplia a página com toque duplo ou com dois dedos, mesmo quando o CSS e o viewport pedem para não ampliar.
+// Direcional e botão apertados ao mesmo tempo contam como pinça para ele. Os menus continuam rolando com um dedo.
+function semZoom(controles) {
+  const nao = (e) => { if (e.cancelable) e.preventDefault(); }, firme = { passive: false }; let antes = 0;
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, nao, firme);
+  for (const n of ['touchstart', 'touchmove', 'touchend']) controles.addEventListener(n, nao, firme);
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) nao(e); }, firme);
+  document.addEventListener('touchend', (e) => { const t = e.timeStamp; if (t - antes < 350 && !e.target.closest?.('button,a,input,select,summary')) nao(e); antes = t; }, firme);
 }
