@@ -33,7 +33,7 @@ export class Corpo {
     X.tr = lim(this.tr.x, 16) + w(0, 0) + m * e2 * (1.2 + r * 2.2); X.cab = lim(this.cab.x, 14) - m * e2 * (1.6 + r * 2.4); X.qy = lim(this.qy.x, 0.17) + (this.r > 0.5 ? -0.052 * m * e2 : 0.021 * m * e2);
     // bacia: gira com a perna que avança, cai para o lado do pé que está no ar e desloca para o pé de apoio
     const oc = Math.sin(tempo * 1.7 + (this.E ? 0 : 2)) * (this.chao ? 1 - m : 0); X.hy = w(9, 17) * c; X.rx = -w(3.6, 5.5) * ap - oc * 1.3; X.pz = w(0.026, 0.018) * ap + oc * 0.014; X.tx = w(3.4, 6) * ap + oc * 1.1; X.ty = -w(8, 22) * c; X.cx = -w(1.2, 1.6) * ap - oc * 0.6;
-    if (this.E && o.calmo) { X.bE = 24 * m * c; X.bD = -24 * m * c; X.aE = 8 * m * c; X.aD = -8 * m * c; X.ty = -7 * m * c; } else if (this.E) { X.bE = w(20, 66) * c + this.br.x * 0.9; X.aE = w(12, 16) * c; X.bD = -w(9, 60) * c + this.br.x; X.aD = -w(8, 18) * c; X.mk = -w(4, 14) * c + lim(this.br.x, 14) * 0.6; }
+    if (this.E && o.calmo) { X.bE = 24 * m * c; X.bD = -24 * m * c; X.aE = 8 * m * c; X.aD = -8 * m * c; X.ty = -7 * m * c; } else if (this.E) { X.bE = w(20, 52) * c + this.br.x * 0.9; X.aE = w(12, 14) * c; X.bD = -w(9, 44) * c + this.br.x; X.aD = -w(8, 14) * c; X.mk = -w(4, 8) * c + lim(this.br.x, 14) * 0.6; }
     else { X.ly = lim(this.lap.x * 0.0022, 0.05) * -1 + m * e2 * 0.012 + this.qy.x * 0.35; X.la = lim(this.lap.x * 0.35, 16) + m * e2 * 2.4; X.lt = lim(this.lap.x * -0.5, 14); }
   }
   // pose de deslocamento, por cima da pose da luta
@@ -41,7 +41,7 @@ export class Corpo {
     if (!this.vivo) return T; const o = this.o, E = this.E, est = o.est, d = Math.abs(o.vx || 0) < 0.5 ? 0 : Math.sign(o.vx * o.dir);
     if (est === 'andar') { if (o.calmo) return P({ qy: 0.705, tr: 3, cab: -2, bD: 2, aD: 18, oD: 6, bE: 0, aE: 20, oE: 7, mk: 20 }); const f = d >= 0; return { ...T, qy: (E ? 0.655 : 0.675) - (f ? 0 : 0.015), tr: T.tr + (f ? 6 : -7), cab: T.cab - (f ? 4 : -6) }; }
     if (o.calmo) return P({ qy: 0.715, tr: 2, cab: 4, bD: 2, aD: 20, bE: 0, aE: 20, pD: 6, cD: -6, pE: -6, cE: -6, mk: 20 });
-    if (est === 'correr') return P({ qy: 0.635, tr: 37, cab: -27, bD: 12, aD: 88, oD: 14, bE: 4, aE: 90, oE: 16, mk: 78, ty: 4, pD: 20, cD: -40, pE: -20, cE: -40 });
+    if (est === 'correr') return P({ qy: 0.635, tr: 37, cab: -27, bD: -6, aD: 74, oD: 20, bE: -4, aE: 82, oE: 18, mk: 38, ty: 4, pD: 20, cD: -40, pE: -20, cE: -40 });
     if (est === 'correrPara') return P({ qy: 0.56, tr: -17, cab: 13, bD: 62, aD: 40, oD: 36, bE: 70, aE: 34, oE: 48, pD: 46, cD: -22, pE: 2, cE: -52, mk: 70, ty: -12 });
     if (est === 'saltoPrep') return { ...T, qy: 0.43, tr: 34, cab: -22, ...(E ? { bD: -58, aD: 34, bE: -64, aE: 30, oE: 20, oD: 16 } : { ly: 0.1, la: -8 }) };
     if (est === 'pouso') return { ...T, qy: 0.5, tr: 26, cab: -14, pD: 58, cD: -76, pE: -14, cE: -60, ...(E ? { bD: 40, aD: 40, oD: 34, bE: 26, aE: 44, oE: 44 } : { ly: 0.14, la: -4 }) };

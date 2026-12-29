@@ -677,6 +677,58 @@ small + .texto {
 .retrato:hover img {
   transform: scale(1.03);
 }
+.golpes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+}
+.golpes li {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  text-align: center;
+  row-gap: 6px;
+}
+.golpes img {
+  width: auto;
+  max-width: 100%;
+  height: clamp(150px, 18vw, 250px);
+  object-fit: contain;
+  object-position: bottom;
+  margin-bottom: 10px;
+}
+.golpes b {
+  font-size: 18px;
+}
+.golpes span {
+  color: #b9c9f5;
+  font-size: 16px;
+}
+.golpes .dedo {
+  display: none;
+}
+@media (pointer: coarse) {
+  .golpes .tecla {
+    display: none;
+  }
+  .golpes .dedo {
+    display: inline;
+  }
+}
+.golpes kbd {
+  display: inline-block;
+  min-width: 30px;
+  padding: 3px 9px;
+  border: 1.5px solid #8fb0ff66;
+  border-radius: 8px;
+  font: 700 15px/1.4 inherit;
+  font-family: inherit;
+  color: #fff;
+}
 #cinema {
   aspect-ratio: 848/480;
 }
@@ -770,6 +822,13 @@ footer {
   .texto {
     grid-template-columns: 1fr;
     gap: 26px;
+  }
+  .golpes {
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 14px;
+  }
+  .golpes img {
+    height: 190px;
   }
   header a:first-child svg {
     width: 116px;

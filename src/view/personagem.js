@@ -50,7 +50,7 @@ const CARA = {
   pavor: { eyeWide: 1.5, browOuterUp: 0.6, browInnerUp: 1, jawOpen: 0.95, mouthUpperUp: 0.35, mouthFrown: 0.45, mouthLowerDown: 0.4 },
   triunfo: { browDown: 0.75, jawOpen: 0.72, mouthSmile: 1, mouthUpperUp: 0.55, eyeWide: 0.25 },
   tonto: { eyeBlink: 0.45, browInnerUp: 0.9, jawOpen: 0.22, mouthFrown: 0.5 },
-  riso: { mouthSmile: 1, browOuterUp: 0.45, eyeSquint: 0.45, mouthUpperUp: 0.45, jawOpen: 0.16 },
+  riso: { mouthSmile: 1, browOuterUp: 0.55, browInnerUp: 0.6, eyeSquint: 0.45, mouthUpperUp: 0.45, jawOpen: 0.16 },
   apagado: { eyeBlink: 1, jawOpen: 0.14, browInnerUp: 0.3 },
 };
 export function cara(l, luta, Q) {
@@ -86,7 +86,7 @@ export class Personagem {
     for (const [s, lado] of [['D', 'right'], ['E', 'left']]) {
       const m = {}; grupo.traverse((o) => { const x = o.isBone && new RegExp('^' + lado + '_?hand_?(index|middle|ring|pinky|thumb)_?(\\d)$').exec(limpo(o.name)); if (x) m[x[1] + x[2]] = o; }); const mao = ossos['mao' + s]; if (!m.middle1 || !m.index1 || !m.pinky1 || !mao) continue;
       const pm = V(m.middle1), dir = V(m.middle3 || m.middle2).sub(pm).normalize(), lat = V(m.index1).sub(V(m.pinky1)).normalize(), nor = new T.Vector3().crossVectors(dir, lat).normalize(), meio = V(ossos.quadril).sub(pm).setY(0).normalize(); if (nor.dot(meio) < 0) nor.negate();
-      for (const n in m) { const pol = n.startsWith('thumb'), d = pol ? V(m.thumb3 || m.thumb2).sub(V(m.thumb1)).normalize() : dir, eixo = new T.Vector3().crossVectors(d, nor).normalize(); this.dedos[s].push({ o: m[n], q: m[n].quaternion.clone(), e: eixo.applyQuaternion(Q(m[n]).invert()), k: pol ? [0, 0.35, 0.5, 0.4][+n.at(-1)] : [0, 1.25, 1.45, 0.85][+n.at(-1)] }); }
+      for (const n in m) { const pol = n.startsWith('thumb'), d = pol ? V(m.thumb3 || m.thumb2).sub(V(m.thumb1)).normalize() : dir, eixo = new T.Vector3().crossVectors(d, nor).normalize(); const qr = Q(m[n]), item = { o: m[n], q: m[n].quaternion.clone(), e: eixo.applyQuaternion(qr.clone().invert()), k: pol ? [0, 0.35, 0.5, 0.4][+n.at(-1)] : [0, 1.25, 1.45, 0.85][+n.at(-1)] }; if (pol) { const f = [0, 0.7, 0.3, 0][+n.at(-1)], gira = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(d, lat.clone().addScaledVector(dir, 0.1).addScaledVector(nor, -0.12).normalize()), f); item.j = qr.clone().invert().multiply(gira).multiply(qr); } this.dedos[s].push(item); } // j: polegar para cima
       const im = new T.Matrix4().multiplyMatrices(inv, mao.matrixWorld).invert(); this.maoRep ||= {}; this.maoRep[s] = { q: Q(mao), dir, nor, off: pm.clone().lerp(V(mao), 0.3).addScaledVector(nor, 0.034).sub(V(mao)) }; this.palma[s] = pm.clone().lerp(V(mao), 0.12).addScaledVector(nor, 0.046).addScaledVector(dir, 0.01).applyMatrix4(im);
       // o marcador passa a ser filho da mão: ponta do lado do indicador, como quem segura uma espada
       if (s === 'D' && boneco.J.marcador) { const p = boneco.J.marcador, e = new T.Vector3(); mao.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), e); mao.add(p); p.position.copy(this.palma[s]); p.quaternion.copy(Q(mao).invert()).multiply(new T.Quaternion().setFromUnitVectors(BAIXO, lat)); p.scale.setScalar(p.scale.x / e.x); this.preso = p; }
@@ -122,7 +122,7 @@ export class Personagem {
     if (b.J.laptop && this.maoRep && b.atual.lx !== undefined) { if (b.atual.so > 1.2) this.punho = { D: 0.12, E: 0.12 }; else this.segurarLaptop(inv); }
     // o punho acompanha o marcador e os dedos fecham em volta dele
     const at = b.atual; if (this.preso && at.mk !== undefined) { ossos.maoD.quaternion.copy(this.maoZ(ossos.maoD, inv, at.es > 0.05 ? (at.mk - 90) * 0.0175 : Math.max(-1.15, Math.min(0.8, (at.mk - 90) * 0.0175)))); ossos.maoD.updateMatrixWorld(true); }
-    for (const s of ['D', 'E']) { const a = s === 'D' && b.J.marcador ? 1 : this.punho?.[s] ?? 0.38; for (const d of this.dedos[s]) if (this.joinha && s === 'D') { const pol = /thumb/i.test(d.o.name); d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, pol ? -0.35 : d.k * 1.1)); } else d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, d.k * a)); if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
+    for (const s of ['D', 'E']) { const a = s === 'D' && b.J.marcador ? 1 : this.punho?.[s] ?? 0.38; for (const d of this.dedos[s]) if (this.joinha && s === 'D') { d.o.quaternion.copy(d.q).multiply(d.j || this.q1.setFromAxisAngle(d.e, d.k * 1.1)); } else d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, d.k * a)); if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
   }
   // Pernas resolvidas do quadril até o pé cravado no chão. O joelho aponta para a frente e o calcanhar levanta quando a perna não alcança
   cravar(corpo, inv) {
