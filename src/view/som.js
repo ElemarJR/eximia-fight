@@ -34,8 +34,10 @@ export function tocar(k) {
     case 'carregando': [880, 698, 523].forEach((f, i) => tom(f, f, 0.14, 'triangle', 0.4, i * 0.11)); break; case 'carregou': tom(520, 1040, 0.14, 'triangle', 0.2); break;
     case 'defende': tom(620 * p, 320, 0.09, 'triangle', 0.3); ruido(0.05, 2600, 2, 0.3); break; case 'limite': tom(1300, 2200, 0.16, 'sine', 0.24); break;
     case 'voo': ruido(0.75, 420, 0.7, 0.5, 'bandpass', 2200); break; case 'giro': ruido(0.32, 1800, 2, 0.22, 'bandpass', 5200); tom(420, 1250, 0.34, 'sine', 0.12); break; case 'abre': tom(660, 660, 0.12, 'triangle', 0.22); tom(990, 990, 0.3, 'triangle', 0.2, 0.09); break; case 'arranca': ruido(0.5, 700, 0.8, 0.7, 'bandpass', 3800); tom(110, 48, 0.3, 'sine', 0.7); break;
-    case 'clique': tom(900, 1300, 0.05, 'triangle', 0.25); break; case 'faisca': tom(3200, 2400, 0.7, 'sine', 0.2); tom(1800, 300, 0.5, 'sawtooth', 0.24); ruido(0.5, 5000, 0.8, 0.5, 'highpass'); break; case 'trinca': ruido(0.7, 4200, 0.7, 0.9, 'highpass'); tom(130, 30, 0.7, 'sine', 1); break;
+    case 'foco': tom(620, 700, 0.03, 'triangle', 0.1); break; case 'clique': tom(900, 1300, 0.05, 'triangle', 0.25); break; case 'faisca': tom(3200, 2400, 0.7, 'sine', 0.2); tom(1800, 300, 0.5, 'sawtooth', 0.24); ruido(0.5, 5000, 0.8, 0.5, 'highpass'); break; case 'trinca': ruido(0.7, 4200, 0.7, 0.9, 'highpass'); tom(130, 30, 0.7, 'sine', 1); break;
+    case 'corte': ruido(0.34, 900, 0.9, 0.55, 'bandpass', 6500); tom(180, 720, 0.26, 'sawtooth', 0.16); tom(70, 45, 0.5, 'sine', 0.8, 0.1); break; case 'quadro': tom(120, 34, 0.5, 'sine', 1); ruido(0.32, 2600, 0.6, 0.6, 'bandpass', 500); break;
     case 'guardaQuebra': tom(400, 90, 0.35, 'square', 0.3); break; case 'semTinta': tom(210, 170, 0.09, 'square', 0.14); break; case 'salto': ruido(0.1, 500, 1, 0.14, 'bandpass', 1300); break; case 'cai': tom(90, 40, 0.16, 'sine', 0.6); break;
+    case 'passo': { const E = k.q === 'e'; ruido(0.05, (E ? 240 : 420) * p, 1.2, 0.05 + 0.16 * k.f, 'bandpass', E ? 120 : 260); if (k.f > 0.5) tom((E ? 96 : 120) * p, 48, 0.07, 'sine', 0.16 * k.f); break; }
     case 'fimRound': [392, 523, 659, 784].forEach((f, i) => tom(f, f, 0.22, 'triangle', 0.3, i * 0.1)); break;
   }
 }
