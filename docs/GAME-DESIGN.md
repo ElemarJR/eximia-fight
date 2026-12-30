@@ -311,8 +311,8 @@ Vale para ela tudo o que está em 7.1. O jeito de pensar é outro, porque ele lu
 
 | | Júnior | Pleno | Sênior |
 |---|---|---|---|
-| Vê com atraso de | 30 ticks | 21 ticks | 14 ticks |
-| Escolhe ao acaso | 35% | 15% | 5% |
+| Vê com atraso de | 30 ticks | 22 ticks | 14 ticks |
+| Escolhe ao acaso | 35% | 19% | 5% |
 | Lembra do jogador | Não | Em parte | Sim |
 
 Pesos em `src/data/ia-elemarzinho.json`. Medição: `node tools/simular-elemarzinho.mjs`. Ajuste: `node tools/treinar-elemarzinho.mjs`.

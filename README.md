@@ -65,7 +65,7 @@ npm run movimentos   # grava os golpes no modelo oficial de cada um
 
 Os adversários não usam modelo de linguagem. São lógica de jogo e rodam no seu navegador: veem a luta com atraso, como uma pessoa, e mudam de ideia quando percebem que você está se repetindo. Eles ainda perdem para algumas jogadas repetidas com precisão. Se achar uma, conte nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
 
-[Resultados das partidas simuladas](docs/dados/simulacao.md) · [Recursos e licenças](docs/INVENTARIO.md)
+Partidas simuladas: [IA do Fernandinho](docs/dados/simulacao.md) e [IA do Elemarzinho](docs/dados/simulacao-elemarzinho.md) · [Recursos e licenças](docs/INVENTARIO.md)
 
 ## Projetos irmãos
 

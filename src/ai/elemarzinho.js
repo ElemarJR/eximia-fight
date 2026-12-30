@@ -70,7 +70,7 @@ export class Elemarzinho {
   cair(c, e) { if (!this.caiu) { this.caiu = true; this.ato = null; this.rola = this.r() < this.n.queda; } if (this.rola && e.t > e.dur - 8) { c.defender = true; c[e.dir > 0 ? 'esq' : 'dir'] = true; } return c; }
 
   // ---------- escolha ----------
-  entrar(ato, situacao, extra) { this.ato = ato; this.k = 0; this.fase = 0; this.ate = 0; this.em = 0; this.lado = this.fr; this.alvo = 0; this.chave = situacao ? situacao + ' ' + ato : ''; if (extra) Object.assign(this, extra); if (situacao) { this.feitos.push(ato); if (this.feitos.length > 5) this.feitos.shift(); } }
+  entrar(ato, situacao, extra) { this.ato = ato; this.k = 0; this.chega = 0; this.fase = 0; this.ate = 0; this.em = 0; this.lado = this.fr; this.alvo = 0; this.chave = situacao ? situacao + ' ' + ato : ''; if (extra) Object.assign(this, extra); if (situacao) { this.feitos.push(ato); if (this.feitos.length > 5) this.feitos.shift(); } }
   sortear(sit, l, e, pode) {
     const n = this.n, P = n.pesos[sit], L = [], C = CFG.contraHabito; let S = 0;
     for (const a in P) {
@@ -109,6 +109,8 @@ export class Elemarzinho {
     const x = this.barreira(e, v); if (e.est === 'ar') { c[this.fr] = true; return true; } if (!v.abas || x < -0.4 || (v.abas.a - e.x) * (v.x - e.x) < 0) return false; this.passa = true;
     if (e.est !== 'correr' && e.est !== 'correrPrep' && x < 2.7 && this.costas > 0.9) { c[this.tr] = true; return true; } c[this.fr] = true; c.correr = true; if (e.est === 'correr' && x < 2.62) c.cima = this.um; return true;
   }
+  // quem vive batendo de perto vai bater de novo: ergue a guarda, ou acerta antes, ao vê-lo entrar no alcance
+  antecipar(T) { const h = this.habito('perto'); if (this.d > 2.25 || this.d < 0.9 || this.k % 6 !== 1 || this.r() > this.n.memoria * h * 0.7 || this.r() < this.habito('empurra')) return false; if (this.r() < 0.7) this.entrar('defender', 'espera', { ate: T + 22 }); else this.entrar(this.d < 1.8 ? 'testar' : 'chute', 'espera'); return true; }
   temParede(l) { return !!l.parede && (l.parede.x - l.e.x) * this.s > 0 && Math.abs(l.parede.x - l.e.x) < this.d; }
   // cada ataque novo é visto uma vez só; às vezes ela não percebe
   novo(k) { if (this.visto.has(k)) return false; this.visto.add(k); return this.r() >= this.n.distracao; }
@@ -134,11 +136,14 @@ export class Elemarzinho {
   // ---------- jogadas ----------
   fazer(c, l, e, v) {
     this.passa = false; if (!this.ato) return; const { fr, tr, um, d } = this, T = l.tick, chao = SOLO.has(e.est), fim = () => { this.ato = null; }, corre = () => { c[fr] = true; c.correr = true; }; this.k++; const k = this.k; if (k > 190) return fim();
+    // golpe curto pedido de longe: dá os passos que faltam antes de bater
+    const falta = { combo: 1.75, testar: 1.75, marcar: 2.1 }[this.ato]; if (falta && d > falta && k === 1 && chao && this.chega++ < 24 && v.est !== 'lancado') { this.k = 0; c[fr] = true; return; }
     switch (this.ato) {
       case 'esperar': if (T >= this.ate) fim(); return;
       // passos curtos em volta da distância que interessa: entra, para, sai, sem telegrafar a entrada
       case 'mover': {
-        if (k === 1 || k % 17 === 0) { const x = 2.7 + (1 - Math.min(1, e.rec / 5)) * 1.6 + (this.habito('envio') > 0.3 ? 0.5 : 0) + (this.r() - 0.5) * 1.5, longe = d > x + 0.35, perto = d < x - 0.35; this.rumo = this.r() < 0.07 ? '' : longe ? fr : perto && this.costas > 1.2 ? tr : this.r() < 0.5 ? fr : tr; }
+        if (this.antecipar(T)) return;
+        if (k === 1 || k % 17 === 0) { const x = 2.7 + (1 - Math.min(1, e.rec / 5)) * 1.6 + (this.habito('envio') > 0.3 ? 0.5 : 0) + (this.r() - 0.5) * 1.5, longe = d > x + 0.35, perto = d < Math.max(2.25, x - 0.35); this.rumo = this.r() < 0.07 ? '' : longe ? fr : perto && this.costas > 1.2 ? tr : this.r() < 0.5 ? fr : tr; }
         if (this.rumo) c[this.rumo] = true; if (this.rumo === fr && d > 6.2 && this.n.ritmo > 0.6) c.correr = true; if (T >= this.ate) fim(); return; }
       case 'afastar': c[tr] = true; if (T >= this.ate || this.costas < 0.7) fim(); return;
       case 'correr': case 'colar': if (d < this.alvo || T >= this.ate) return fim(); corre(); return;
@@ -154,7 +159,7 @@ export class Elemarzinho {
       case 'marcarCorre': case 'cancelar': if (e.est === 'golpe') { if (e.t > 24) fim(); return; } if (this.passarPorCima(c, e, v)) { if (k > 70) fim(); return; } if (d > 1.9) corre(); else c.marcar = um; if (k > 46 || (this.ato === 'cancelar' && v.est !== 'tela' && k > 25)) fim(); return;
       case 'chute': if (e.est === 'golpe') { if (e.t > 18) fim(); return; } if (d > 1.7) corre(); else c.chutar = um; if (k > 34) fim(); return;
       case 'rasteira': if (e.est === 'golpe') { if (e.t > 20) fim(); return; } if (d > 1.6) corre(); else { c.baixo = true; c.chutar = um; } if (k > 34) fim(); return;
-      case 'defender': c.defender = true; if (T >= this.ate) fim(); return;
+      case 'defender': c.defender = true; if (T >= this.ate) { if (v.est === 'golpe' && v.golpe !== 'envio' && v.golpe !== 'empurra' && d < 2.5 && k < 60 && this.r() < this.n.contra) this.ate = T + 8; else fim(); } return;
       case 'rolar': if (T >= this.em) { c.defender = um || k > 2; c[this.lado] = true; if (e.est === 'rolar' || T > this.em + 9) fim(); } return;
       case 'saltar': if (T >= this.em) { c.cima = um; c[fr] = d > 3 && !v.abas; if (e.est === 'ar' || T > this.em + 10) fim(); } return;
       case 'saltarTras': c.cima = um; c[tr] = true; if (e.est === 'ar' || k > 10) fim(); return;
