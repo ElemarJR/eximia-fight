@@ -1,4 +1,5 @@
 # python3 tools/vitrine.py pasta [cena,cena...] [largura=1280] [qualidade=2] -> fotografa momentos da luta, sempre os mesmos, para comparar com o vídeo de referência
+from navegador import chrome
 import asyncio, io, os, sys
 from playwright.async_api import async_playwright
 E=lambda **k: k
@@ -36,7 +37,7 @@ AB={'abertura-1':0.3,'abertura-2':0.95,'abertura-3':1.62,'abertura-4':2.15,'aber
 async def main(pasta, quais='', larg='1280', qual='2'):
     os.makedirs(pasta, exist_ok=True); W=int(larg); H=round(W*9/16); sel=[q for q in quais.split(',') if q] or [*MENU,*C,*AB]
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        b=await p.chromium.launch(executable_path=chrome(), args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         g=await b.new_page(viewport={'width':W,'height':H}); g.on('pageerror',lambda e: print('ERRO',e)); g.on('console',lambda m: print('CONSOLE',m.text[:300]) if m.type=='error' and 'net::' not in m.text else None)
         await g.add_init_script("window.__captura=true;try{localStorage.setItem('eximia-fight',JSON.stringify({aula:true,qualidade:'%s'}))}catch(e){}"%qual)
         await g.goto('file://'+os.path.abspath('jogar/index.html')); await g.wait_for_function('window.fight&&fight.cena.pers&&fight.cena.pers.e&&fight.cena.pers.f',timeout=240000); await g.evaluate("window.__parado=true")

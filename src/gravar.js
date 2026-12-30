@@ -49,7 +49,7 @@ window.gravar = async (quem, url) => {
   const orig = {}; g.parser.json.nodes.forEach((n) => { orig[T.PropertyBinding.sanitizeNodeName(n.name || '')] = n.name; }); const hips = p.ossos.quadril, esc = p.grupo.children[0].scale.x, sai = { fps: 30, movimentos: {} };
   luta.e.x = -1.6; luta.f.x = 1.6; L.dx = 0; const lap = b.J.laptop, mE = p.ossos.maoE, clipes = [];
   for (const [nome, f] of Object.entries(FILAS[quem])) {
-    const total = f.passos.reduce((a, x) => a + x.n, 0), Qs = ossos.map(() => []), H = [], R = [], LP = [], LQ = [], LT = [], calmo = f.passos[0].calmo, cp = new Corpo(calmo ? 'e' : quem), v = { x: 0 }; p.rostoAtual = {}; p.joinha = !!f.passos[0].joia; p.pega = undefined;
+    const total = f.passos.reduce((a, x) => a + x.n, 0), posicoes = ossos.map(() => []), Qs = ossos.map(() => []), H = [], R = [], LP = [], LQ = [], LT = [], calmo = f.passos[0].calmo, cp = new Corpo(calmo ? 'e' : quem), v = { x: 0 }; p.rostoAtual = {}; p.joinha = !!f.passos[0].joia; p.pega = undefined;
     // um passo do jogo: a luta dá a pose, o corpo põe peso e passada, o modelo segue
     const um = (e, i, tempo, tc) => {
       const u = i / e.n, voo = e.voo && e.voo[0] + (e.voo[1] - e.voo[0]) * u, y = e.voo ? arco(e.h)(voo) : e.y ? e.y(u) : 0, vy = e.voo ? 4 * e.h / 43 * (1 - 2 * voo) : 0;
@@ -62,11 +62,26 @@ window.gravar = async (quem, url) => {
       const tempo = e.tempo ? T0 / total * e.tempo : e.vx && f.ciclo ? 0 : (T0 / 120) * 2 * W * (/Guarda|Carregar/.test(nome) ? 1 : 120 / total * Math.max(1, Math.round(total / 120)));
       luta.fimRound = e.vence ? { vencedor: quem, t: 60 + (T0 / total) * (Math.PI / 3.3) * 4 * 30 } : null; const y = um(e, i, tempo, f.ciclo && !e.vx ? T0 / total * 2 * Math.PI / 1.7 : 0); if (grava && T0 % 2 === 0) quadro(y);
     } };
-    const quadro = (y) => { ossos.forEach((o, i) => Qs[i].push(o.quaternion.clone())); H.push([hips.position.x, hips.position.y + y / esc, hips.position.z]); const m = {}; for (const c of p.faces) for (const n in c.morphTargetDictionary) m[n] = c.morphTargetInfluences[c.morphTargetDictionary[n]]; R.push(m); if (lap) { const M = new T.Matrix4().copy(mE.matrixWorld).invert().multiply(lap.matrixWorld), a = new T.Vector3(), c = new T.Quaternion(); M.decompose(a, c, b.escL ||= new T.Vector3()); LP.push(a); LQ.push(c); LT.push(b.J.tampa.quaternion.clone()); } };
+    const quadro = (y) => {
+      ossos.forEach((o, i) => posicoes[i].push(o.position.clone()));
+       ossos.forEach((o, i) => Qs[i].push(o.quaternion.clone())); H.push([hips.position.x, hips.position.y + y / esc, hips.position.z]); const m = {}; for (const c of p.faces) for (const n in c.morphTargetDictionary) m[n] = c.morphTargetInfluences[c.morphTargetDictionary[n]]; R.push(m); if (lap) { const M = new T.Matrix4().copy(mE.matrixWorld).invert().multiply(lap.matrixWorld), a = new T.Vector3(), c = new T.Quaternion(); M.decompose(a, c, b.escL ||= new T.Vector3()); LP.push(a); LQ.push(c); LT.push(b.J.tampa.quaternion.clone()); } };
     // parte da guarda, ou do próprio ciclo, já assentado
     if (f.ciclo) for (let i = 0; i < 6; i++) roda(false); else { luta.fimRound = null; for (let i = 0; i < 90; i++) um({ est: 'parado', n: 1 }, 0, 0, 0); quadro(0); }
     roda(true); if (f.ciclo) { Qs.forEach((q) => q.push(q[0].clone())); H.push(H[0]); R.push(R[0]); } else { Qs.forEach((q) => q.push(q[0].clone())); H.push(H[0]); R.push(R[0]); const n = H.length, k = 10; for (let j = 1; j < k; j++) { const u = j / k, w = u * u * (3 - 2 * u), a = n - 1 - k + j; Qs.forEach((q) => q[a].slerp(q[0], w)); H[a] = H[a].map((v, c) => v + (H[0][c] - v) * w); } }
     const M = { quadros: H.length, ciclo: !!f.ciclo, ossos: {}, quadril: H.map((h) => h.map((v) => r(v))), rosto: {} };
+    // A extensão do braço também precisa chegar à página 3D, inclusive durante a volta à guarda.
+    M.posicoes = {};
+    ossos.forEach((o,i) => {
+      if (o === hips) return;
+      const ps = posicoes[i];
+      if (ps.every(v => v.distanceToSquared(ps[0]) < 1e-10)) return;
+      ps.push(ps[0].clone());
+      if (!f.ciclo) for (let j=1; j<10; j++) {
+        const u = j/10;
+        ps[ps.length-11+j].lerp(ps[0], u*u*(3-2*u));
+      }
+      M.posicoes[orig[o.name] || o.name] = ps.map(v => v.toArray().map(x => r(x,6)));
+    });
     if (lap) { const n = LP.length, vai = H.length; for (const v of [LP, LQ, LT]) v.push(v[0].clone()); if (!f.ciclo) for (let j = 1; j < 10; j++) { const u = j / 10, w = u * u * (3 - 2 * u), a = vai - 11 + j; LP[a].lerp(LP[0], w); LQ[a].slerp(LQ[0], w); LT[a].slerp(LT[0], w); } const tt = LP.map((_, i) => i / 30), jun = (v) => v.flatMap((x) => x.toArray()); clipes.push(new T.AnimationClip(nome, -1, [new T.VectorKeyframeTrack('laptop.position', tt, jun(LP)), new T.QuaternionKeyframeTrack('laptop.quaternion', tt, jun(LQ)), new T.QuaternionKeyframeTrack('tampa.quaternion', tt, jun(LT))])); }
     ossos.forEach((o, i) => { const q = Qs[i]; for (let j = 1; j < q.length; j++) if (q[j].dot(q[j - 1]) < 0) q[j].set(-q[j].x, -q[j].y, -q[j].z, -q[j].w); const fixo = q.every((x) => Math.abs(x.dot(q[0])) > 0.999999); M.ossos[orig[o.name] || o.name] = (fixo ? [q[0]] : q).map((x) => [r(x.x), r(x.y), r(x.z), r(x.w)]); });
     for (const n in R[0]) { const v = R.map((m) => r(m[n], 3)); if (v.some((x) => x > 0.004)) M.rosto[n] = v; } sai.movimentos[nome] = M;

@@ -49,11 +49,11 @@ Dois consultores de tecnologia e negócios sobem ao palco para resolver uma dive
 | Referência | O que decide |
 |---|---|
 | **Vídeo de luta** (30,5 s) | Mecânicas, ritmo, efeitos, linguagem dos impactos e desfecho |
-| **Ficha do Elemarzinho** | Aparência e proporções do personagem |
-| **Ficha do Fernandinho** | Aparência e proporções do personagem |
+| **Ficha do Elemarzinho** | Proporções da versão Original |
+| **Ficha do Fernandinho** | Proporções da versão Original |
 | **Arte do palco** | Nome do jogo, cenário, luz e enquadramento |
 
-**Quando houver conflito:** aparência segue as fichas; movimento segue o vídeo. Já existe um caso. No vídeo, a cabeça ocupa cerca de 35% da altura do Elemarzinho e 41% da do Fernandinho. Nas fichas, são 28% e 34%. Os modelos 3D partem das fichas, então valem 28% e 34%.
+**Duas versões.** Original segue as fichas de origem. Fight, usada na arena, segue o vídeo. Como proporção de referência, a cabeça do Elemarzinho passa de cerca de 28% para 35% da altura, e a do Fernandinho de 34% para 41%, incluindo a franja. Os quadros 48, 187, 198, 216, 315, 390, 589 e 702 (24 fps, a partir do zero) ajudam a verificar escala, expressão e contato. Os desenhos de impacto são referências para quadros especiais.
 
 O que o vídeo ensina, em cinco pontos:
 

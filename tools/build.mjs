@@ -1,9 +1,12 @@
-import { build } from 'esbuild'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-// A versão de jogo de cada personagem sai do repositório oficial dele, que é um submódulo. Só refaz quando o original muda
-const OFICIAIS = { elemarzinho: 'personagens/elemarzinho-3d/modelo/elemarzinho_jogo.glb', fernandinho: 'personagens/fernandinho-3d/modelo/fernandinho_jogo.glb' };
-for (const [n, de] of Object.entries(OFICIAIS)) { const para = `modelos/${n}.glb`; if (!fs.existsSync(de)) { if (!fs.existsSync(para)) throw new Error(`Falta o modelo do ${n}. Rode: git submodule update --init`); continue; } if (fs.existsSync(para) && fs.statSync(para).mtimeMs > fs.statSync(de).mtimeMs) continue; fs.mkdirSync('modelos', { recursive: true }); console.log(execFileSync('node', ['tools/aliviar-modelo.mjs', de, para, '40000', '1024']).toString().split('\n')[0]); }
+import { build } from 'esbuild'; import fs from 'node:fs';
+import { variante, modelos as carregar } from './variantes.mjs';
+const versao = variante(process.argv[2]);
+const M = carregar(versao);
+const modelos = 'globalThis.__modelos={e:"' + M.e + '",f:"' + M.f + '"};';
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', loader: { '.json': 'json' }, legalComments: 'none' });
-const M = Object.entries({ e: 'elemarzinho', f: 'fernandinho' }).filter(([, n]) => fs.existsSync(`modelos/${n}.glb`)).map(([q, n]) => `${q}:"${fs.readFileSync(`modelos/${n}.glb`).toString('base64')}"`), modelos = M.length ? `globalThis.__modelos={${M}};` : '';
 const Q = fs.readdirSync('assets/quadros').filter((a) => a.endsWith('.webp')).map((a) => `"${a.slice(0, -5)}":"${fs.readFileSync('assets/quadros/' + a).toString('base64')}"`), ME = fs.readdirSync('assets/menu').filter((a) => a.endsWith('.webp')).map((a) => `"${a.slice(0, -5)}":"${fs.readFileSync('assets/menu/' + a).toString('base64')}"`), quadros = `globalThis.__quadros={${Q}};globalThis.__menu={${ME}};`;
 const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'); const fonte = (a) => 'data:font/woff2;base64,' + fs.readFileSync('src/fontes/' + a).toString('base64'); const h = fs.readFileSync('src/pagina.html', 'utf8').replace('/*FONTES*/', () => `@font-face{font-family:"PJS";src:url(${fonte('plus-jakarta-sans.woff2')}) format("woff2");font-weight:200 800;font-display:block}@font-face{font-family:"JetBrains Mono";src:url(${fonte('jetbrains-mono-700.woff2')}) format("woff2");font-weight:700;font-display:block}`).split('/*JOGO*/').join('\u0000').replace('\u0000', () => modelos + quadros + js);
-fs.mkdirSync('jogar', { recursive: true }); fs.writeFileSync('jogar/index.html', h); console.log('jogar/index.html', (h.length / 1024).toFixed(0) + ' KB');
+const destino = versao === 'fight' ? 'jogar' : 'modelos/original/jogar';
+fs.mkdirSync(destino, { recursive: true });
+fs.writeFileSync(destino+'/index.html', h);
+console.log(destino+'/index.html', Buffer.byteLength(h), 'bytes');

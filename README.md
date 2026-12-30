@@ -37,8 +37,14 @@ git submodule update --init   # os modelos dos personagens
 npm ci
 npm test         # testes das regras da luta
 npm run build    # gera o jogar/index.html
-npm run movimentos   # grava os golpes no modelo oficial de cada um
+npm run build -- original  # comparação local em modelos/original/jogar/
 ```
+
+## Original e Fight
+
+A publicação carrega somente os arquivos de `modelo/fight/` das revisões fixadas nos submódulos. A montagem Original é separada. O cache considera a variante, o conteúdo do GLB, o simplificador e suas dependências. As regras de combate são as mesmas.
+
+Para atualizar o catálogo de animações, use Python com NumPy, Playwright e Chrome (ou CHROME_BIN). O comando `npm run movimentos` escreve o acessório e o arquivo de poses em `modelo/fight/` de cada submódulo. Para trabalhar diretamente em um clone vizinho, execute, por exemplo, `python3 tools/gravar-movimentos.py fernandinho ../fernandinho-3d/modelo/fight`. Depois, regenere os modelos seguindo o README da variante, publique as revisões dos personagens e atualize os submódulos antes de montar o jogo.
 
 ## Roadmap
 

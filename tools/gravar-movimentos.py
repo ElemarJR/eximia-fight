@@ -1,9 +1,13 @@
 # python3 tools/gravar-movimentos.py elemarzinho|fernandinho [pasta do modelo] -> grava os movimentos da luta no modelo oficial: montagem/luta.json e a arma (marcador.glb ou laptop.glb)
 from navegador import chrome
+from pathlib import Path
 import sys, asyncio, base64, json, subprocess
 from playwright.async_api import async_playwright
 async def main(quem, pasta=None):
-    pasta = pasta or f'personagens/{quem}-3d/modelo'
+    pasta = str(Path(pasta or f'personagens/{quem}-3d/modelo/fight').resolve())
+    if Path(pasta).name != 'fight':
+        raise ValueError('Escolha a pasta modelo/fight para preservar o original')
+    (Path(pasta) / 'montagem').mkdir(parents=True, exist_ok=True)
     subprocess.run(['npx','esbuild','src/gravar.js','--bundle','--format=iife','--outfile=/tmp/gravar.js','--loader:.json=json','--log-level=error'], check=True)
     url = 'data:model/gltf-binary;base64,' + base64.b64encode(open(pasta + f'/{quem}_jogo.glb','rb').read()).decode()
     async with async_playwright() as p:

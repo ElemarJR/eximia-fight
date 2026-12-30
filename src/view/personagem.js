@@ -79,7 +79,7 @@ export class Personagem {
     grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
     const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
-    this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.acabar(); this.olhoGrande(0.45, 0.115); }
+    this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = cena.userData.variante === "fight"; this.acabar(); this.olhoGrande(this.fight ? 0.18 : 0.45, this.fight ? 0.14 : 0.115); }
     this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary) this.faces.push(o); });
     // orientação de repouso de cada osso, em relação à raiz, já com o membro alinhado ao do boneco
     const inv = new T.Matrix4().copy(boneco.raiz.matrixWorld).invert(), Q = (o) => { const m = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = new T.Quaternion(); m.decompose(new T.Vector3(), q, new T.Vector3()); return q; }, V = (o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); this.rep = {};
@@ -96,7 +96,7 @@ export class Personagem {
     }
     if (boneco.J.laptop) { this.arrepiar(); this.cachos(); }
     this.solo = {}; for (const k of ['peD', 'peE']) if (ossos[k]) { const ps = []; ossos[k].traverse((o) => { if (o.isBone) ps.push([o, V(o).y]); }); this.solo[k] = ps; }
-    this.rostoAtual = {}; this.raioCab = 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
+    this.rostoAtual = {}; this.raioCab = cena.userData.variante === 'fight' ? (boneco.quem === 'f' ? 0.40 : 0.35) : 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
     this.q1 = new T.Quaternion(); this.q2 = new T.Quaternion(); this.q3 = new T.Quaternion(); this.m = new T.Matrix4(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.seguir();
   }
   // Peças do Fernandinho que pedem cuidado: a franja tem recorte transparente, a pálpebra fechada ganha tom próprio e a íris escurece para ser lida de longe
@@ -108,7 +108,7 @@ export class Personagem {
       if (/^olho_/.test(o.name)) poe(m, 'iris', (h) => { h.uniforms.uPisca = this.uPisca; h.vertexShader = 'uniform float uPisca;\n' + h.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=projectionMatrix*(mvPosition-vec4(0.,0.,.02*uPisca,0.));gl_Position.z=q.z/q.w*gl_Position.w;}'); const f = (c) => `{float q=dot(${c},vec3(.3,.5,.2));${c}=max(mix(vec3(q),${c},1.5),0.)*mix(.5,1.,smoothstep(.22,.62,q));}`; h.fragmentShader = h.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + f('diffuseColor.rgb')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + f('totalEmissiveRadiance')); });
       // medidas da ficha: 500 pixels por metro, com o chão na linha 944
       if (o.name === 'cabeca' && o.userData.rep) poe(m, 'palpebra', (h) => {
-        h.uniforms.uPisca = this.uPisca; h.uniforms.uRep = { value: o.userData.rep }; h.vertexShader = 'varying vec3 vRep;uniform mat4 uRep;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRep=(uRep*vec4(position,1.)).xyz;');
+        h.uniforms.uPisca = this.uPisca; h.uniforms.uRep = { value: this.fight ? new T.Matrix4().makeScale(1/1.40, 1/1.34, 1/1.18).setPosition(0, 1.14*(1-1/1.34), 0).multiply(o.userData.rep) : o.userData.rep }; h.vertexShader = 'varying vec3 vRep;uniform mat4 uRep;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRep=(uRep*vec4(position,1.)).xyz;');
         h.fragmentShader = 'varying vec3 vRep;uniform float uPisca;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*(1.-smoothstep(.7,1.05,length(vec2((px+1.)/30.,(pr-222.)/9.5))))*(1.-smoothstep(230.,233.5,pr));vec3 pc=mix(vec3(.66,.285,.15),vec3(.89,.41,.245),smoothstep(212.,226.,pr))*(1.-.16*exp(-pow((pr-216.-px*px*.006)/1.1,2.)));diffuseColor.rgb=mix(diffuseColor.rgb,pc*diffuse,pk);float pg=.85*step(.12,vRep.z)*exp(-pow((vRep.x*500.-.6)/11.,4.)-pow((pr-219.)/10.,4.));diffuseColor.rgb=mix(diffuseColor.rgb,max(diffuseColor.rgb,vec3(.84,.40,.25)*diffuse),pg);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance=mix(totalEmissiveRadiance,pc*emissive,pk);');
       });
@@ -123,7 +123,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   pisca(v) { if (v === this.pv) return; this.pv = v; this.pm ||= (() => { const s = new Set(); this.grupo.traverse((o) => { if (o.isMesh && o.material.emissive && !/^(olho|dente|gengiva|lingua)/.test(o.name)) s.add(o.material); }); return [...s].map((m) => [m, m.emissiveIntensity]); })(); for (const [m, k] of this.pm) m.emissiveIntensity = v ? k + 0.55 : k; }
   // chamado depois de aplicar(): copia a rotação de cada junta do boneco para o osso correspondente
   seguir(corpo) {
-    const { b, ossos, rep } = this; this.estica(b.atual?.es || 0); if (corpo) { const o = corpo.o, s = o && (o.est === 'golpeAr' && o.golpe === 'voadora' ? 'D' : o.est === 'golpe' ? CHUTA[o.golpe] : null), k = s && corpo.vivo ? b.atual.ep || 0 : 0; if (k > 0.01 || this.epa) { this.esticaPerna(k, s); this.epa = k > 0.01; } } b.raiz.updateMatrixWorld(true); this.m.copy(b.raiz.matrixWorld).invert(); const inv = this.m.clone();
+    const { b, ossos, rep } = this; this.estica((b.atual?.es || 0) + this.alcanceLaptop()); if (corpo) { const o = corpo.o, s = o && (o.est === 'golpeAr' && o.golpe === 'voadora' ? 'D' : o.est === 'golpe' ? CHUTA[o.golpe] : null), k = s && corpo.vivo ? b.atual.ep || 0 : 0; if (k > 0.01 || this.epa) { this.esticaPerna(k, s); this.epa = k > 0.01; } } b.raiz.updateMatrixWorld(true); this.m.copy(b.raiz.matrixWorld).invert(); const inv = this.m.clone();
     const qRel = (o, alvo) => { this.m.multiplyMatrices(inv, o.matrixWorld).decompose(this.v, alvo, this.s); return alvo; };
     for (const k of ORDEM) {
       const o = ossos[k]; if (!o) continue; const j = b.J[SEGUE[k][0]]; qRel(j, this.q1); if (k === 'coluna' && ossos.peito) { qRel(b.J.quadril, this.q3); this.q1.slerp(this.q3, 0.45); }
@@ -168,6 +168,11 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     const L = (v, m) => Math.max(-m, Math.min(m, v)); for (const q of this.bal) q.cab ? q.u.value.set(0, L(corpo.vivo ? corpo.cy.x : 0, 0.16), L(corpo.vivo ? corpo.cx.x : 0, 0.12)) : q.u.value.set(0, Math.max(-0.01, L(corpo.vivo ? corpo.cy.x : 0, 0.12)) * 0.8, L(corpo.vivo ? corpo.cx.x : 0, 0.06) * 0.6);
   }
   // braço de desenho animado: estica no quadro de anime
+  // A testa maior exige espaço para a tampa ao levantar o laptop.
+  alcanceLaptop() {
+    if (!this.fight || !this.b.atual) return 0;
+    return 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
+  }
   estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); if (k === this.es) return; this.es = k; for (const [o, p] of this.br0) o.position.copy(p).multiplyScalar(1 + k); }
   // a perna do chute também estica, só no auge
   esticaPerna(k, s) { this.pr0 ||= ['canelaD', 'canelaE', 'peD', 'peE'].filter((n) => this.ossos[n]).map((n) => [n, this.ossos[n], this.ossos[n].position.clone()]); for (const [n, o, p] of this.pr0) o.position.copy(p).multiplyScalar(n.at(-1) === s ? 1 + k : 1); }
@@ -177,6 +182,11 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     lap.updateMatrixWorld(true); const M = new T.Matrix4().multiplyMatrices(inv, lap.matrixWorld), pos = new T.Vector3(), qL = new T.Quaternion(); M.decompose(pos, qL, new T.Vector3());
     // o tronco do modelo não está exatamente onde está o do boneco
     pos.add(V(ossos.quadril)).sub(V(b.J.quadril));
+    if (this.fight) {
+      const alto = T.MathUtils.smoothstep(a.ly, 0.77, 1.21);
+      pos.y += alto * 0.31;
+      pos.x += (1 - alto) * T.MathUtils.smoothstep(a.ly, 0.48, 0.70) * 0.21;
+    }
     const X = new T.Vector3(1, 0, 0).applyQuaternion(qL), Y = new T.Vector3(0, 1, 0).applyQuaternion(qL), Z = new T.Vector3(0, 0, 1).applyQuaternion(qL), H = {};
     for (const [s, z] of [['D', 1], ['E', -1]]) {
       if (s === 'D' && a.so > 0.5) { (this.punho ||= {}).D = 1; continue; } const vira = Math.cos(a.lr * Math.PI / 180) < -0.2 ? -1 : 1, m = this.maoRep[s], dig = s === 'D' ? a.tc : 0, por = Math.max(a.pm, dig), S = V(ossos['braco' + s]), l1 = V(ossos['ante' + s]).distanceTo(S), l2 = V(ossos['mao' + s]).distanceTo(V(ossos['ante' + s]));
