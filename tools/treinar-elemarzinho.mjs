@@ -1,0 +1,25 @@
+// node tools/treinar-elemarzinho.mjs nivel geracoes -> ajusta os pesos da IA do Elemarzinho. SECO=1 não grava.
+// Alvos em rounds vencidos. Vencer a partida em melhor de três é p²(3 - 2p): 0,5 dá 50%, 0,62 dá 68%, 0,75 dá 84%.
+import { Worker, isMainThread, parentPort } from 'node:worker_threads'; import fs from 'node:fs'; import os from 'node:os';
+import { Luta, criarSorteio } from '../src/sim/sim.js'; import { Fernandinho } from '../src/ai/fernandinho.js'; import { Elemarzinho } from '../src/ai/elemarzinho.js'; import { RoboF, VICIOS_F } from '../src/ai/robos-f.js';
+const NIV = ['junior', 'pleno', 'senior'], vicios = (x, w) => Object.fromEntries(VICIOS_F.filter((k) => k !== 'soParado').map((k) => [k, [x, w]]));
+// [alvo, peso]: contra o rival do mesmo nível busca o alvo; contra os outros só cobra o que faltar para chegar nele
+const ALVO = { junior: { junior: [0.45, 5], ...vicios(0.4, 0.6) }, pleno: { pleno: [0.5, 5], junior: [0.75, 1], ...vicios(0.64, 1.2) }, senior: { senior: [0.5, 5], pleno: [0.65, 1.5], ...vicios(0.77, 1.4) } };
+const FAIXA = { junior: { ritmo: [0.35, 0.6], contra: [0.1, 0.4], freio: [0.3, 0.9], distracao: [0.25, 0.45] }, pleno: { ritmo: [0.65, 0.88], contra: [0.4, 0.9], freio: [0.8, 1.8], aprende: [0.3, 1], memoria: [0.4, 1] }, senior: { ritmo: [0.85, 1], contra: [0.7, 1], freio: [1, 2.2], aprende: [0.5, 1.6], memoria: [0.6, 1.2] } };
+function mede(nivel, aj, rival, n, base) { let v = 0; for (let i = 0; i < n; i++) { const k = base + (i >> 1) * 7919, l = new Luta(k + i), a = new Elemarzinho(nivel, k + i, aj), b = NIV.includes(rival) ? new Fernandinho(rival, k + i) : new RoboF(rival, k + i); for (let r = 0; r < 2; r++) { let g = 0; while (!l.fimRound && g++ < 9000) l.passo(a.comando(l), b.comando(l)); v += l.fimRound?.vencedor === 'e' ? 0.5 : l.fimRound?.vencedor === 'f' ? 0 : 0.25; if (r === 0) { l.novoRound(); a.zerar(); b.zerar(); } } } return v / n; }
+if (!isMainThread) parentPort.on('message', (m) => { if (!m) process.exit(0); parentPort.postMessage([m[0], m[1], mede(...m.slice(2))]); });
+else {
+  const [, , nivel = 'senior', G = 12] = process.argv, r = criarSorteio(23), A = ALVO[nivel], P = Object.keys(A), F = FAIXA[nivel], arq = 'src/data/ia-elemarzinho.json', J = JSON.parse(fs.readFileSync(arq)), N = J.niveis[nivel], W = Array.from({ length: os.cpus().length }, () => new Worker(new URL(import.meta.url)));
+  const lote = (ts, n, base) => new Promise((ok) => { const out = ts.map(() => ({})), f = ts.flatMap((t, i) => P.map((p) => [i, p, nivel, t, p, p === nivel ? n * 3 : n, base])); let falta = f.length; for (const w of W) { w.removeAllListeners('message'); const g = () => { const t = f.shift(); if (t) w.postMessage(t); }; w.on('message', ([i, p, x]) => { out[i][p] = x; if (--falta === 0) ok(out); else g(); }); g(); } });
+  const nota = (o) => -P.reduce((s, p) => { const x = A[p][0] - o[p]; return s + A[p][1] * (x > 0 ? x : p === nivel ? Math.max(0, -x - 0.03) : 0); }, 0);
+  // nenhuma jogada passa de 40% da situação e nenhuma some: a luta precisa variar
+  const doma = (q) => { const S = Object.values(q).reduce((a, b) => a + b, 0); for (const k in q) q[k] = +Math.min(4, Math.max(0.15, q[k] / S * 10)).toFixed(2); return q; };
+  const mut = (t, f, pr) => ({ pesos: Object.fromEntries(Object.entries(t.pesos).map(([s, o]) => [s, doma(Object.fromEntries(Object.entries(o).map(([a, w]) => [a, w * (r() < pr ? Math.exp((r() - 0.5) * f) : 1)])))])), ...Object.fromEntries(Object.keys(F).map((k) => [k, +Math.min(F[k][1], Math.max(F[k][0], t[k] + (r() < 0.35 ? (r() - 0.5) * f * 0.5 * (F[k][1] - F[k][0]) : 0))).toFixed(3)])) });
+  const cruza = (a, b) => ({ ...Object.fromEntries(Object.keys(F).map((k) => [k, r() < 0.5 ? a[k] : b[k]])), pesos: Object.fromEntries(Object.keys(a.pesos).map((s) => [s, { ...(r() < 0.5 ? a : b).pesos[s] }])) });
+  const b0 = mut({ pesos: N.pesos, ...Object.fromEntries(Object.keys(F).map((k) => [k, N[k]])) }, 0, 0); let pop = [b0, ...Array.from({ length: 15 }, () => mut(b0, 2.4, 0.4))]; const hist = new Map();
+  for (let g = 0; g < +G; g++) {
+    const o = await lote(pop, 12, 5000 + g * 1000003), q = pop.map((t, i) => { const h = hist.get(t) || { n: 0, s: {} }; h.n++; for (const p of P) h.s[p] = (h.s[p] || 0) + o[i][p]; hist.set(t, h); const m = Object.fromEntries(P.map((p) => [p, h.s[p] / h.n])); return [nota(m) - 0.4 / Math.sqrt(h.n), m, t, h.n]; }).sort((a, b) => b[0] - a[0]);
+    if (g % 2 === 0 || g === G - 1) console.log('ger', g, q[0][0].toFixed(2), 'x' + q[0][3], P.map((p) => p + ' ' + q[0][1][p].toFixed(2)).join('  ')); const el = q.slice(0, 5).map((x) => x[2]); pop = [...el]; while (pop.length < 16) pop.push(mut(cruza(el[Math.floor(r() * 5)], el[Math.floor(r() * 5)]), g < G / 2 ? 1.6 : 0.9, 0.3));
+  }
+  const o = await lote(pop.slice(0, 5), 80, 700000001), q = o.map((x, i) => [nota(x), x, pop[i]]).sort((a, b) => b[0] - a[0])[0]; console.log('final', q[0].toFixed(2), JSON.stringify(q[1])); if (!process.env.SECO) { Object.assign(J.niveis[nivel], q[2]); fs.writeFileSync(arq, JSON.stringify(J, null, 1)); } for (const w of W) w.postMessage(null);
+}

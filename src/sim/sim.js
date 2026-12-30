@@ -159,10 +159,12 @@ export class Luta {
   }
   tentarF(l, semDefesa) {
     if (l.carregando) return false;
-    if (l.c.defender && !semDefesa) { this.mudar(l, 'defesa'); return true; }
+    // uma pessoa solta o botão antes da hora: o pedido fica guardado, como já acontece com o Elemarzinho
+    const gente = this.op.jogador === 'f';
+    if ((l.c.defender || (gente && this.pediu(l, 'defender'))) && !semDefesa) { this.gastarPedido(l, 'defender'); this.mudar(l, 'defesa'); return true; }
     if (this.pediu(l, 'tela')) { this.gastarPedido(l, 'tela'); this.mudar(l, 'tela', { fase: 'prep', mira: null, danoCarga: 0 }); this.ev('telaCarga'); return true; }
     if (this.pediu(l, 'desenhar')) {
-      if (l.c.baixo) { this.gastarPedido(l, 'desenhar'); this.mudar(l, 'abas', { fase: 'prep' }); this.ev('abasPrep'); return true; }
+      if (l.c.baixo || (gente && l.memB.desenhar)) { this.gastarPedido(l, 'desenhar'); this.mudar(l, 'abas', { fase: 'prep' }); this.ev('abasPrep'); return true; }
       if (!this.projetil) { this.gastarPedido(l, 'desenhar'); this.atacar(l, 'envio'); return true; }
     }
     if (this.pediu(l, 'marcar')) { this.gastarPedido(l, 'marcar'); this.atacar(l, 'empurra'); return true; }

@@ -1,0 +1,463 @@
+{
+ "memoria": 14,
+ "contraHabito": {
+  "defesa": {
+   "marcar": 1,
+   "testar": 1.6,
+   "combo": 0.7,
+   "fintar": 1.6,
+   "mergulhar": 1.5,
+   "marcarCorre": 1.6,
+   "investir": 0.7,
+   "defender": 0.4,
+   "marcarLonge": 1.7
+  },
+  "envio": {
+   "rampa": 2,
+   "correr": 1.6,
+   "colar": 1.4,
+   "mergulhar": 1.4,
+   "voadora": 1.4,
+   "parede": 1.5,
+   "mover": 0.6,
+   "esperar": 0.4,
+   "investir": 1.4
+  },
+  "tela": {
+   "correr": 1.8,
+   "investir": 1.4,
+   "mover": 0.7,
+   "esperar": 0.4
+  },
+  "abas": {
+   "correr": 1.3,
+   "mergulhar": 1.4,
+   "voadora": 1.3,
+   "investir": 1.2
+  },
+  "perto": {
+   "fintar": 2,
+   "defender": 1.8,
+   "afastar": 1.5,
+   "combo": 0.8,
+   "marcar": 0.6,
+   "marcarLonge": 1.8
+  },
+  "empurra": {
+   "defender": 0.3,
+   "fintar": 1.6,
+   "rolarPassa": 1.5,
+   "combo": 1.3,
+   "saltarTras": 1.4
+  },
+  "salto": {
+   "fintar": 1.3,
+   "defender": 0.7,
+   "combo": 1.2
+  }
+ },
+ "niveis": {
+  "junior": {
+   "nome": "Júnior",
+   "atraso": 30,
+   "erro": 0.35,
+   "distracao": 0.4,
+   "ritmo": 0.42,
+   "parado": 0.5,
+   "contra": 0.15,
+   "faisca": 0.25,
+   "queda": 0.2,
+   "memoria": 0,
+   "aprende": 0,
+   "pesos": {
+    "caido": {
+     "colar": 3,
+     "mover": 2,
+     "degraus": 0.18,
+     "defender": 0.8,
+     "afastar": 1,
+     "rampa": 0.15
+    },
+    "perto": {
+     "combo": 3,
+     "testar": 0.72,
+     "marcar": 0.9,
+     "chute": 1.4,
+     "rasteira": 1.4,
+     "defender": 2.2,
+     "rolarPassa": 0.6,
+     "afastar": 1.2,
+     "saltarTras": 0.4,
+     "mergulhar": 0.36,
+     "fintar": 0.3,
+     "marcarLonge": 0.8
+    },
+    "guarda": {
+     "marcarLonge": 2.5,
+     "marcar": 1,
+     "testar": 0.48,
+     "combo": 0.8,
+     "rasteira": 1,
+     "chute": 0.8,
+     "fintar": 0.48,
+     "afastar": 1.2,
+     "mergulhar": 0.6,
+     "rolarPassa": 0.6
+    },
+    "aberto": {
+     "investir": 4,
+     "combo": 2,
+     "marcarCorre": 1.4,
+     "voadora": 0.8,
+     "rasteira": 0.8,
+     "mergulhar": 0.48
+    },
+    "medio": {
+     "mover": 2.6,
+     "marcarLonge": 1.2,
+     "investir": 2,
+     "fintar": 0.45,
+     "mergulhar": 0.84,
+     "voadora": 1.1,
+     "marcarCorre": 0.8,
+     "chute": 0.9,
+     "defender": 1.2,
+     "degraus": 0.07,
+     "afastar": 0.6
+    },
+    "longe": {
+     "mover": 2,
+     "correr": 3,
+     "rampa": 0.7,
+     "parede": 0.28,
+     "degraus": 0.07,
+     "esperar": 0.4
+    },
+    "canto": {
+     "combo": 2,
+     "saltarSobre": 1.6,
+     "rolarPassa": 1.4,
+     "testar": 0.42,
+     "defender": 1.6,
+     "chute": 1.6,
+     "mergulhar": 0.36
+    },
+    "abas": {
+     "mover": 1.6,
+     "sobreAbas": 2,
+     "apagarAbas": 0.65,
+     "defender": 0.7,
+     "afastar": 0.9,
+     "parede": 0.12
+    },
+    "trava": {
+     "punir": 2.4,
+     "trincar": 0.2,
+     "mergulhar": 0.48,
+     "marcarCorre": 1
+    },
+    "envio": {
+     "saltar": 2.4,
+     "rolar": 1.8,
+     "defender": 2.2,
+     "parede": 0.56,
+     "seguir": 1.2
+    },
+    "tela": {
+     "cancelar": 0.75,
+     "parede": 1.2,
+     "defender": 1.6
+    },
+    "empurra": {
+     "rolarPassa": 1.6,
+     "saltarTras": 1.6,
+     "combo": 1.4,
+     "afastar": 0.8,
+     "seguir": 0.3
+    },
+    "janelas": {
+     "combo": 2,
+     "investir": 2,
+     "afastar": 1.8,
+     "saltarTras": 1.2,
+     "seguir": 0.2
+    },
+    "golpe": {
+     "defender": 3,
+     "rolar": 0.8,
+     "afastar": 0.8,
+     "seguir": 2.4
+    }
+   },
+   "freio": 0.4
+  },
+  "pleno": {
+   "nome": "Pleno",
+   "atraso": 21,
+   "erro": 0.15,
+   "distracao": 0.16,
+   "ritmo": 0.74,
+   "parado": 0.12,
+   "contra": 0.6,
+   "faisca": 0.6,
+   "queda": 0.65,
+   "memoria": 0.7,
+   "aprende": 0.5,
+   "pesos": {
+    "caido": {
+     "colar": 3,
+     "mover": 2,
+     "degraus": 1.2,
+     "defender": 0.8,
+     "afastar": 1,
+     "rampa": 0.3
+    },
+    "perto": {
+     "combo": 3,
+     "testar": 2.4,
+     "marcar": 0.9,
+     "chute": 1.4,
+     "rasteira": 1.4,
+     "defender": 2.2,
+     "rolarPassa": 0.6,
+     "afastar": 1.2,
+     "saltarTras": 0.4,
+     "mergulhar": 0.6,
+     "fintar": 1,
+     "marcarLonge": 0.8
+    },
+    "guarda": {
+     "marcarLonge": 2.5,
+     "marcar": 1,
+     "testar": 1.6,
+     "combo": 0.8,
+     "rasteira": 1,
+     "chute": 0.8,
+     "fintar": 1.6,
+     "afastar": 1.2,
+     "mergulhar": 1,
+     "rolarPassa": 0.6
+    },
+    "aberto": {
+     "investir": 4,
+     "combo": 2,
+     "marcarCorre": 1.4,
+     "voadora": 0.8,
+     "rasteira": 0.8,
+     "mergulhar": 0.8
+    },
+    "medio": {
+     "mover": 2.6,
+     "marcarLonge": 1.2,
+     "investir": 2,
+     "fintar": 1.5,
+     "mergulhar": 1.4,
+     "voadora": 1.1,
+     "marcarCorre": 0.8,
+     "chute": 0.9,
+     "defender": 1.2,
+     "degraus": 0.5,
+     "afastar": 0.6
+    },
+    "longe": {
+     "mover": 2,
+     "correr": 3,
+     "rampa": 1.4,
+     "parede": 0.7,
+     "degraus": 0.5,
+     "esperar": 0.4
+    },
+    "canto": {
+     "combo": 2,
+     "saltarSobre": 1.6,
+     "rolarPassa": 1.4,
+     "testar": 1.4,
+     "defender": 1.6,
+     "chute": 1.6,
+     "mergulhar": 0.6
+    },
+    "abas": {
+     "mover": 1.6,
+     "sobreAbas": 2,
+     "apagarAbas": 1.3,
+     "defender": 0.7,
+     "afastar": 0.9,
+     "parede": 0.3
+    },
+    "trava": {
+     "punir": 2.4,
+     "trincar": 1.2,
+     "mergulhar": 0.8,
+     "marcarCorre": 1
+    },
+    "envio": {
+     "saltar": 2.4,
+     "rolar": 1.8,
+     "defender": 2.2,
+     "parede": 1.4,
+     "seguir": 0.3
+    },
+    "tela": {
+     "cancelar": 2.5,
+     "parede": 3,
+     "defender": 1.6
+    },
+    "empurra": {
+     "rolarPassa": 1.6,
+     "saltarTras": 1.6,
+     "combo": 1.4,
+     "afastar": 0.8,
+     "seguir": 0.3
+    },
+    "janelas": {
+     "combo": 2,
+     "investir": 2,
+     "afastar": 1.8,
+     "saltarTras": 1.2,
+     "seguir": 0.2
+    },
+    "golpe": {
+     "defender": 3,
+     "rolar": 0.8,
+     "afastar": 0.8,
+     "seguir": 0.8
+    }
+   },
+   "freio": 1.1
+  },
+  "senior": {
+   "nome": "Sênior",
+   "atraso": 14,
+   "erro": 0.05,
+   "distracao": 0.05,
+   "ritmo": 0.94,
+   "parado": 0,
+   "contra": 0.95,
+   "faisca": 0.9,
+   "queda": 0.95,
+   "memoria": 1,
+   "aprende": 0.9,
+   "pesos": {
+    "caido": {
+     "colar": 3,
+     "mover": 2,
+     "degraus": 1.2,
+     "defender": 0.8,
+     "afastar": 1,
+     "rampa": 0.3
+    },
+    "perto": {
+     "combo": 3,
+     "testar": 2.4,
+     "marcar": 0.9,
+     "chute": 1.4,
+     "rasteira": 1.4,
+     "defender": 2.2,
+     "rolarPassa": 0.6,
+     "afastar": 1.2,
+     "saltarTras": 0.4,
+     "mergulhar": 0.6,
+     "fintar": 1,
+     "marcarLonge": 0.8
+    },
+    "guarda": {
+     "marcarLonge": 2.5,
+     "marcar": 1,
+     "testar": 1.6,
+     "combo": 0.8,
+     "rasteira": 1,
+     "chute": 0.8,
+     "fintar": 1.6,
+     "afastar": 1.2,
+     "mergulhar": 1,
+     "rolarPassa": 0.6
+    },
+    "aberto": {
+     "investir": 4,
+     "combo": 2,
+     "marcarCorre": 1.4,
+     "voadora": 0.8,
+     "rasteira": 0.8,
+     "mergulhar": 0.8
+    },
+    "medio": {
+     "mover": 2.6,
+     "marcarLonge": 1.2,
+     "investir": 2,
+     "fintar": 1.5,
+     "mergulhar": 1.4,
+     "voadora": 1.1,
+     "marcarCorre": 0.8,
+     "chute": 0.9,
+     "defender": 1.2,
+     "degraus": 0.5,
+     "afastar": 0.6
+    },
+    "longe": {
+     "mover": 2,
+     "correr": 3,
+     "rampa": 1.4,
+     "parede": 0.7,
+     "degraus": 0.5,
+     "esperar": 0.4
+    },
+    "canto": {
+     "combo": 2,
+     "saltarSobre": 1.6,
+     "rolarPassa": 1.4,
+     "testar": 1.4,
+     "defender": 1.6,
+     "chute": 1.6,
+     "mergulhar": 0.6
+    },
+    "abas": {
+     "mover": 1.6,
+     "sobreAbas": 2,
+     "apagarAbas": 1.3,
+     "defender": 0.7,
+     "afastar": 0.9,
+     "parede": 0.3
+    },
+    "trava": {
+     "punir": 2.4,
+     "trincar": 2,
+     "mergulhar": 0.8,
+     "marcarCorre": 1
+    },
+    "envio": {
+     "saltar": 2.4,
+     "rolar": 1.8,
+     "defender": 2.2,
+     "parede": 1.4,
+     "seguir": 0.3
+    },
+    "tela": {
+     "cancelar": 2.5,
+     "parede": 3,
+     "defender": 1.6
+    },
+    "empurra": {
+     "rolarPassa": 1.6,
+     "saltarTras": 1.6,
+     "combo": 1.4,
+     "afastar": 0.8,
+     "seguir": 0.3
+    },
+    "janelas": {
+     "combo": 2,
+     "investir": 2,
+     "afastar": 1.8,
+     "saltarTras": 1.2,
+     "seguir": 0.2
+    },
+    "golpe": {
+     "defender": 3,
+     "rolar": 0.8,
+     "afastar": 0.8,
+     "seguir": 0.8
+    }
+   },
+   "freio": 1.7
+  }
+ }
+}
