@@ -51,7 +51,8 @@ export class Elemarzinho {
     if (e.est === 'lancado') return this.cair(c, e); this.caiu = false;
     // acabou de defender: responde antes que ele se recupere
     if (e.est === 'bloqueado') this.bloqueou = true; else if (this.bloqueou) { this.bloqueou = false; if (this.d < 2 && this.r() < this.n.contra) this.entrar('combo', 'contra'); }
-    this.reagir(l, e, this.v); if (!this.ato) this.escolher(l, e, this.v); this.fazer(c, l, e, this.v); if (e.est === 'ar') this.noAr(c, e, this.v); this.frear(c, e, this.v); return c;
+    this.reagir(l, e, this.v); if (!this.ato) this.escolher(l, e, this.v); this.fazer(c, l, e, this.v); if (!this.ato) { this.escolher(l, e, this.v); this.fazer(c, l, e, this.v); } // emenda a próxima sem perder um passo
+    if (e.est === 'ar') this.noAr(c, e, this.v); this.frear(c, e, this.v); return c;
   }
   // o mergulho desce em diagonal: só acerta se a distância combina com a altura
   mira(e) { return this.d > e.y - 2.2 && this.d < e.y + 1.1; }
@@ -166,7 +167,7 @@ export class Elemarzinho {
       case 'descer': c.baixo = true; if (e.y <= 0.01) fim(); return;
       case 'rampa': if (k < 5) { c[fr] = true; c.desenhar = um; } else if (e.est === 'ar') { if (e.t > 13 && this.mira(e)) c.marcar = um; } else if (e.y > 1.9 || (e.est === 'subir' && e.y > 1.4 && d < 4)) { c.cima = um; c[fr] = true; } else if (k > 18 && (chao || e.est === 'recup')) fim(); return;
       case 'sobreAbas': if (!this.passarPorCima(c, e, v)) return fim(); if (e.est === 'ar' && e.t > 22 && d < 3) c.marcar = um; if (k > 70 && chao) fim(); return;
-      case 'apagarAbas': { const b = v.abas; if (!b) return fim(); const bd = Math.min(Math.abs(b.a - e.x), Math.abs(b.b - e.x)); if (bd > 1.35 + MEIO) c[fr] = true; else c.marcar = um; if (k > 80 || (e.est === 'golpe' && e.t > 30)) fim(); return; }
+      case 'apagarAbas': { const b = v.abas; if (!b) return fim(); const bd = Math.min(Math.abs(b.a - e.x), Math.abs(b.b - e.x)); if (bd > 1.35 + MEIO) { c[fr] = true; this.passa = true; } else c.marcar = um; if (k > 80 || (e.est === 'golpe' && e.t > 30)) fim(); return; }
       case 'punir': if (!v.car && k > this.n.atraso + 30) return fim(); if (this.passarPorCima(c, e, v)) return; if (d > 1.7) corre(); else c.riscar = um; if (v.est === 'lancado') fim(); return;
       // dois degraus e o Ponto Final do alto: é o golpe que trinca a tela
       case 'trincar': case 'degraus': {
