@@ -42,7 +42,7 @@ async def main(pasta, quais='', larg='1280', qual='2'):
         await g.goto('file://'+os.path.abspath('jogar/index.html')); await g.wait_for_function('window.fight&&fight.cena.pers&&fight.cena.pers.e&&fight.cena.pers.f',timeout=240000); await g.evaluate("window.__parado=true")
         if 'menu' in sel: await g.evaluate("async()=>{for(let i=0;i<40;i++){window.__parado=false;await new Promise(requestAnimationFrame)};window.__parado=true}"); await g.screenshot(path=f'{pasta}/menu.png',timeout=240000)
         for q in [q for q in sel if q in AB]:
-            if q==next(x for x in sel if x in AB): await g.evaluate("document.querySelector('[data-n=pleno]').click()"); await g.add_style_tag(content='#pulaAb,.vitrineoff{display:none!important}')
+            if q==next(x for x in sel if x in AB): await g.evaluate("for(const s of ['[data-f=lutar]','[data-l=e]','[data-n=pleno]'])document.querySelector(s).click()"); await g.add_style_tag(content='#pulaAb,.vitrineoff{display:none!important}')
             await g.evaluate("async(a)=>{let n=0;while(fight.cena.tAb<a&&n++<400)fight.correr(16.7)}",AB[q]); await g.screenshot(path=f'{pasta}/{q}.png',timeout=240000)
         await g.add_style_tag(content='body>*:not(canvas){display:none!important}')
         for q in [q for q in sel if q in C]:
