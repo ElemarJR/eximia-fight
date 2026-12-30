@@ -295,6 +295,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     const cabelo = this.grupo.getObjectByName('cabelo');
     if (cabelo?.morphTargetDictionary?.arrepio != null) {
       this.mechas = cabelo;
+      // A luz azul da arena tingia a face inferior da franja. Preservar ali
+      // o castanho da textura sem acender a raiz e as pontas por igual.
+      const m = cabelo.material;
+      if (m?.map) {
+        m.emissiveMap = m.map;
+        m.emissive.setRGB(1, .67, .48);
+        m.emissiveIntensity = .18;
+      }
       return;
     }
     this.arrepiar();
