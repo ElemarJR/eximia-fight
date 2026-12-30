@@ -44,6 +44,7 @@ npm run movimentos   # grava os golpes no modelo oficial de cada um
 - [x] **O Elemarzinho de verdade.** Modelo em 3D com rosto, expressão e movimentos próprios.
 - [x] **O Fernandinho de verdade.** O mesmo para ele, com o laptop nas mãos.
 - [ ] **Mais perto do vídeo.** Quadros desenhados, câmera que gira, chutes, passos com peso, menus e telão já entraram. Faltam o rosto do Fernandinho, fogo e raio com mais luz e quem apanha sentir o golpe. O que falta está nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
+- [ ] **Em breve: Gabrielzinho, o arquiteto furioso!** O [modelo em 3D](https://github.com/ElemarJR/gabrielzinho-3d) está pronto e se mexe. Faltam os golpes próprios e a entrada na luta.
 - [ ] **Um Fernandinho mais esperto.** Ler melhor o salto e o mergulho, e acertar a dificuldade com gente jogando.
 - [ ] **Vozes e celular.** Interjeições gravadas pelos dois e jogo fluido em telefones comuns.
 - [ ] **Em aberto:** jogar com o Fernandinho.

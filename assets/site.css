@@ -341,6 +341,9 @@ em {
   border-color: var(--ambar);
   box-shadow: 0 0 0 7px #ffb02a33;
 }
+.mapa .embreve b {
+  color: var(--ambar);
+}
 .mapa .aberto::after {
   border-style: dotted;
 }
@@ -656,6 +659,20 @@ small + .texto {
 .link:hover,
 .ajuda a:hover {
   text-decoration: underline;
+}
+.breve {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 99px;
+  background: var(--ambar);
+  color: var(--noite);
+  font-weight: 800;
+}
+.breve + h2 {
+  margin-top: 20px;
+}
+.breve + h2 em {
+  display: block;
 }
 .boneco .link + .link {
   display: table;
