@@ -68,10 +68,10 @@ export function cara(l, luta, Q) {
 // o quanto cada traço do Fernandinho cresce ou diminui no palco, para a cara ser lida de longe
 // Q216 e Q315: o rosto se contrai, o sorriso fica estreito e a testa desce.
 const DESAFIO = { mouthSmile: .87, mouthUpperUp: .42, mouthLowerDown: .23,
-  eyeSquint: .12, eyeWide: .14, browDown: .92, browOuterUp: .19 };
+  eyeSquint: .09, eyeWide: .207, browDown: 1.18, browOuterUp: .17 };
 const GANHO = { eyeSquint: 0.3, eyeWide: 2.1, browDown: 0.62, browInnerUp: 1.5, browOuterUp: 0.9 };
-const JANELAS_FIGHT = { ...DESAFIO, browDown:.82, browInnerUp:.12, browOuterUp:0,
-  mouthSmile:.77, eyeWide:0, mouthUpperUp:.03, mouthLowerDown:.02, eyeSquint:.87 };
+const JANELAS_FIGHT = { ...DESAFIO, browDown:1.48, browInnerUp:.015, browOuterUp:0,
+  mouthSmile:.806, eyeWide:0, mouthUpperUp:.044, mouthLowerDown:.025, eyeSquint:.72 };
 const SUSTO_FIGHT = { eyeWide:1, browOuterUp:.65, browInnerUp:.91, jawOpen:.24, mouthFrown:.57 };
 const GANHO_FIGHT = { browDown: .68, eyeSquint: .4 };
 const PARES = /^(.*?)(Left|Right)$/;
@@ -86,8 +86,16 @@ export class Personagem {
     grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && m.name !== 'cabeloFight') { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
     const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
+    // O retrato Fight já contém luz de oclusão nas órbitas e na boca.
+    if (boneco.quem === 'f' && cena.userData.variante === 'fight') {
+      grupo.traverse(o => {
+        if (!o.isMesh || !/^(cabeca|orelha)/.test(o.name) || !o.material.map) return;
+        o.material.emissiveIntensity = 0.065;
+        o.material.color.setRGB(.995, 1.022, 1.035);
+      });
+    }
     this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = boneco.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
-    this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary) this.faces.push(o); });
+    this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary && o.morphTargetDictionary.arrepio == null) this.faces.push(o); });
     // orientação de repouso de cada osso, em relação à raiz, já com o membro alinhado ao do boneco
     const inv = new T.Matrix4().copy(boneco.raiz.matrixWorld).invert(), Q = (o) => { const m = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = new T.Quaternion(); m.decompose(new T.Vector3(), q, new T.Vector3()); return q; }, V = (o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); this.rep = {};
     for (const k of ORDEM) { const o = ossos[k]; if (!o) continue; const [, prox] = SEGUE[k], q = Q(o); let al = new T.Quaternion(); if (prox && ossos[prox] && /^(braco|ante|perna|canela)/.test(k)) al.setFromUnitVectors(V(ossos[prox]).sub(V(o)).normalize(), BAIXO); this.rep[k] = { q, al, prop: k }; if (/^mao/.test(k)) al.copy(this.rep['ante' + k.slice(-1)]?.al || al); }
@@ -107,7 +115,7 @@ export class Personagem {
       // o marcador passa a ser filho da mão: ponta do lado do indicador, como quem segura uma espada
       if (s === 'D' && boneco.J.marcador) { const p = boneco.J.marcador, e = new T.Vector3(); mao.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), e); mao.add(p); p.position.copy(this.palma[s]); p.quaternion.copy(Q(mao).invert()).multiply(new T.Quaternion().setFromUnitVectors(BAIXO, lat)); p.scale.setScalar(p.scale.x / e.x); this.preso = p; }
     }
-    if (boneco.J.laptop) { this.arrepiar(); this.cachos(); }
+    if (boneco.J.laptop) this.prepararCabelo();
     this.solo = {}; for (const k of ['peD', 'peE']) if (ossos[k]) { const ps = []; ossos[k].traverse((o) => { if (o.isBone) ps.push([o, V(o).y]); }); this.solo[k] = ps; }
     this.rostoAtual = {}; this.raioCab = cena.userData.variante === 'fight' ? (boneco.quem === 'f' ? 0.43 : 0.35) : 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
     this.q1 = new T.Quaternion(); this.q2 = new T.Quaternion(); this.q3 = new T.Quaternion(); this.m = new T.Matrix4(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.seguir();
@@ -281,6 +289,17 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.197 : 0.06) : this.fight ? (a.lt < -60 ? .77 : -.24) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
     }
   }
+  prepararCabelo() {
+    // O GLB Fight já traz as mechas no alvo arrepio. Só o modelo antigo
+    // precisa criar geometria e deformação adicionais em tempo de execução.
+    const cabelo = this.grupo.getObjectByName('cabelo');
+    if (cabelo?.morphTargetDictionary?.arrepio != null) {
+      this.mechas = cabelo;
+      return;
+    }
+    this.arrepiar();
+    this.cachos();
+  }
   // Cabelo que arrepia com o dano: as mechas se juntam em pontas e apontam para fora
   arrepiar() {
     this.cabelos = []; this.grupo.traverse((o) => { if (o.isMesh && /^(cabelo|fios)$/.test(o.name)) this.cabelos.push(o); }); if (!this.cabelos.length) return;
@@ -306,7 +325,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(C), 3)); g.setAttribute('raiz', new T.BufferAttribute(new Float32Array(R0), 3)); g.setIndex(I); g.computeVertexNormals(); this.uk = { value: 0 }; const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: 0x2a1c0c, emissiveIntensity: 0.22, envMapIntensity: 0.25, side: T.DoubleSide }); m.onBeforeCompile = (h) => { h.uniforms.uk = this.uk; h.vertexShader = 'attribute vec3 raiz;uniform float uk;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=mix(raiz,transformed,uk);'); }; m.customProgramCacheKey = () => 'cachos';
     this.ca = new T.Mesh(g, m); this.ca.name = 'cachos'; this.ca.castShadow = true; this.ca.frustumCulled = false; this.ca.visible = false; osso.add(this.ca);
   }
-  cabelo(k) { if (this.ca) { const z = k > 0.9 ? 1 : 0; this.uk.value += (z - this.uk.value) * 0.18; this.ca.visible = this.uk.value > 0.02; if (k > 0.9) k = 0; } for (const o of this.cabelos || []) o.morphTargetInfluences[0] += (k - o.morphTargetInfluences[0]) * 0.2; }
+  cabelo(k) {
+    if (this.mechas) {
+      const pesos = this.mechas.morphTargetInfluences;
+      const i = this.mechas.morphTargetDictionary.arrepio;
+      pesos[i] += (k - pesos[i]) * 0.2;
+      return;
+    }
+    if (this.ca) { const z = k > 0.9 ? 1 : 0; this.uk.value += (z - this.uk.value) * 0.18; this.ca.visible = this.uk.value > 0.02; if (k > 0.9) k = 0; } for (const o of this.cabelos || []) o.morphTargetInfluences[0] += (k - o.morphTargetInfluences[0]) * 0.2; }
   // gira a mão no plano da luta, sem mexer no braço
   maoZ(o, inv, a) { const q = this.q1, p = this.q2; this.m.multiplyMatrices(inv, o.matrixWorld).decompose(this.v, q, this.s); q.premultiply(this.q3.setFromAxisAngle(this.s.set(0, 0, 1), a)); this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.v, p, this.s); return p.invert().multiply(q); }
   // k: quanto da mudança acontece neste quadro
