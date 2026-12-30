@@ -66,6 +66,9 @@ export function cara(l, luta, Q) {
   if (l.carregando) return CARA.susto; return l.id === 'f' ? CARA.gana : CARA.briga;
 }
 // o quanto cada traço do Fernandinho cresce ou diminui no palco, para a cara ser lida de longe
+// Q216 e Q315: o rosto se contrai, o sorriso fica estreito e a testa desce.
+const DESAFIO = { mouthSmile: .76, mouthUpperUp: .34, mouthLowerDown: .18,
+  eyeSquint: .46, browDown: 1.36, browOuterUp: .19 };
 const GANHO = { eyeSquint: 0.3, eyeWide: 2.1, browDown: 0.62, browInnerUp: 1.5, browOuterUp: 0.9 };
 const PARES = /^(.*?)(Left|Right)$/;
 export class Personagem {
@@ -104,6 +107,7 @@ export class Personagem {
     const poe = (m, chave, f) => { const antes = m.onBeforeCompile, ch = m.customProgramCacheKey(); m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); f(h); }; m.customProgramCacheKey = () => ch + chave; };
     this.grupo.traverse((o) => {
       const m = o.isMesh && o.material; if (!m || m.userData.pronto) return; m.userData.pronto = true;
+      if (this.fight && o.name === 'dentes') m.emissiveIntensity = 1.35;
       if (o.name === 'cabelo') { Object.assign(m, { transparent: true, alphaTest: 0.04, depthWrite: true }); poe(m, 'franja', (h) => { h.vertexShader = h.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=projectionMatrix*(mvPosition+vec4(0.,0.,.012,0.));gl_Position.z=q.z/q.w*gl_Position.w;}'); }); } // 12 mm à frente só na profundidade: a malha leve não deixa a testa furar a franja
       if (/^olho_/.test(o.name)) poe(m, 'iris', (h) => { h.uniforms.uPisca = this.uPisca; h.vertexShader = 'uniform float uPisca;\n' + h.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 q=projectionMatrix*(mvPosition-vec4(0.,0.,.02*uPisca,0.));gl_Position.z=q.z/q.w*gl_Position.w;}'); const f = (c) => `{float q=dot(${c},vec3(.3,.5,.2));${c}=max(mix(vec3(q),${c},1.5),0.)*mix(.5,1.,smoothstep(.22,.62,q));}`; h.fragmentShader = h.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + f('diffuseColor.rgb')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + f('totalEmissiveRadiance')); });
       // medidas da ficha: 500 pixels por metro, com o chão na linha 944
@@ -171,6 +175,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   // A testa maior exige espaço para a tampa ao levantar o laptop.
   alcanceLaptop() {
     if (!this.fight || !this.b.atual) return 0;
+    if (this.b.atual.pm > 0.5) return 0.36 * this.b.atual.pm;
     return 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
   }
   estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); if (k === this.es) return; this.es = k; for (const [o, p] of this.br0) o.position.copy(p).multiplyScalar(1 + k); }
@@ -182,7 +187,10 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     lap.updateMatrixWorld(true); const M = new T.Matrix4().multiplyMatrices(inv, lap.matrixWorld), pos = new T.Vector3(), qL = new T.Quaternion(); M.decompose(pos, qL, new T.Vector3());
     // o tronco do modelo não está exatamente onde está o do boneco
     pos.add(V(ossos.quadril)).sub(V(b.J.quadril));
-    if (this.fight) {
+    if (this.fight && a.pm > .5) {
+      // A base fica no piso enquanto as palmas pressionam a tampa (Q216).
+      pos.y = T.MathUtils.lerp(pos.y, .014, a.pm);
+    } else if (this.fight) {
       const alto = T.MathUtils.smoothstep(a.ly, 0.77, 1.21);
       pos.y += alto * 0.31;
       pos.x += (1 - alto) * T.MathUtils.smoothstep(a.ly, 0.48, 0.70) * 0.21;
@@ -211,7 +219,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       const dA = C.clone().sub(h.S).normalize(), dB = W.clone().sub(C).normalize(); osso('braco' + s, dA, 0);
       // metade do giro do punho fica no antebraço, para a pele não torcer num ponto só
       const q0 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(dB.clone().negate(), eixo).normalize(), dB.clone().negate(), eixo)).multiply(rep['ante' + s].al), rel = h.R.clone().multiply(q0.invert()), w = 2 * Math.atan2(rel.x * dB.x + rel.y * dB.y + rel.z * dB.z, rel.w), tv = Math.atan2(Math.sin(w), Math.cos(w)), G0 = this.gira ||= {}, g0 = this.seco || G0[s] === undefined ? tv : G0[s]; let ta = tv + 2 * Math.PI * Math.round((g0 - tv) / (2 * Math.PI)); if (Math.abs(ta) > 4) ta = tv; const tw = G0[s] = g0 + (ta - g0) * (this.seco ? 1 : 0.4); osso('ante' + s, dB, tw * 0.55);
-      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? 0.06 : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
+      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.08 : 0.06) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
     }
   }
   // Cabelo que arrepia com o dano: as mechas se juntam em pontas e apontam para fora
@@ -244,7 +252,10 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   maoZ(o, inv, a) { const q = this.q1, p = this.q2; this.m.multiplyMatrices(inv, o.matrixWorld).decompose(this.v, q, this.s); q.premultiply(this.q3.setFromAxisAngle(this.s.set(0, 0, 1), a)); this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.v, p, this.s); return p.invert().multiply(q); }
   // k: quanto da mudança acontece neste quadro
   rosto(l, luta, tempo, Q, k = 0.3, fixa = null) {
-    const alvo = CARA[fixa] || cara(l, luta, Q), pisca = !Q && (alvo === CARA.briga || alvo === CARA.gana) && (tempo * 0.31 + (l.id === 'e' ? 0 : 0.4)) % 1 < 0.035 ? 1 : 0;
+    const base = CARA[fixa] || cara(l, luta, Q);
+    const desafio = this.fight && !Q && !fixa && !luta.fimRound &&
+      (base === CARA.gana || ['abas','defesa','bloqueado'].includes(l.est));
+    const alvo = desafio ? DESAFIO : base, pisca = !Q && (alvo === CARA.briga || alvo === CARA.gana || desafio) && (tempo * 0.31 + (l.id === 'e' ? 0 : 0.4)) % 1 < 0.035 ? 1 : 0;
     for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], x = PARES.exec(n), c = x ? x[1] : n, v = c === 'eyeBlink' ? Math.max(alvo.eyeBlink || 0, pisca) : (alvo[c] || 0) * (l.id === 'f' ? GANHO[c] ?? 1 : 1); f.morphTargetInfluences[i] += (v - f.morphTargetInfluences[i]) * (c === 'eyeBlink' ? Math.max(k, 0.55) : k); if (c === 'eyeBlink' && f.name === 'cabeca') { const p = Math.min(1, Math.max(0, (f.morphTargetInfluences[i] - 0.25) / 0.55)); this.uPisca.value = p * p * (3 - 2 * p); } }
   }
   expressao(nome, k = 1) { for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], a = limpo(n) === nome ? k : 0; f.morphTargetInfluences[i] += (a - f.morphTargetInfluences[i]) * 0.35; } }
