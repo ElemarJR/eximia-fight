@@ -4,7 +4,7 @@
 
 **Um desenha a solução. O outro já abriu o laptop.**
 
-Você controla o Elemarzinho. Desenhe uma parede para bloquear os raios do Fernandinho. Quando o laptop travar, avance e ataque.
+Escolha o seu lado. De Elemarzinho, desenhe paredes e rampas e ataque quando o laptop travar. De Fernandinho, atire de longe, feche o caminho com janelas e não deixe o laptop esquentar.
 
 **[Jogar agora ↗](https://elemarjr.github.io/eximia-fight/jogar/)** · [Comparar vídeo e jogo](https://elemarjr.github.io/eximia-fight/#t-comp) · [Elemarzinho em 3D](https://elemarjr.github.io/elemarzinho-3d/) · [Fernandinho em 3D](https://elemarjr.github.io/fernandinho-3d/) · [Design](docs/GAME-DESIGN.md) · [Combate](docs/COMBATE.md) · [O prompt](docs/PROMPT-EXIMIA-FIGHT.md)
 
@@ -12,17 +12,19 @@ A primeira versão tem aula, treino e três níveis de dificuldade. O [Elemarzin
 
 ## Como jogar
 
-| Ação | Tecla |
-| --- | --- |
-| Andar, saltar, agachar | `A` `D` `W` `S` |
-| Correr | `Shift` |
-| Riscar, golpe rápido | `J` |
-| Marcar, golpe forte | `K` |
-| Chutar | `U` |
-| Desenhar uma parede | `L` |
-| Defender | `Espaço` |
+| Tecla | Elemarzinho | Fernandinho |
+| --- | --- | --- |
+| `A` `D` `W` `S` | Andar, saltar, agachar | Andar, saltar, agachar |
+| `Shift` | Correr | |
+| `J` | Riscar, golpe rápido | Tampada, golpe rápido |
+| `K` | Marcar, golpe forte | Empurrão, que ignora a defesa |
+| `U` | Chutar | Chutar |
+| `L` | Desenhar uma parede | Projétil |
+| `S` + `L` | Desenhar um degrau | Barreira de janelas |
+| `O` | | Raio gigante. O laptop trava depois |
+| `Espaço` | Defender | Defender |
 
-As outras construções estão em **Comandos**, no menu. Dá para trocar todas as teclas e jogar com controle ou no celular. Prefira um computador com aceleração gráfica.
+Os outros golpes estão em **Comandos**, no menu. Dá para trocar todas as teclas e jogar com controle ou no celular. Prefira um computador com aceleração gráfica.
 
 ## Rodar no seu computador
 
@@ -43,11 +45,11 @@ npm run movimentos   # grava os golpes no modelo oficial de cada um
 - [x] **A luta inteira, com bonecos.** Três níveis, aula, treino e a abertura do vídeo.
 - [x] **O Elemarzinho de verdade.** Modelo em 3D com rosto, expressão e movimentos próprios.
 - [x] **O Fernandinho de verdade.** O mesmo para ele, com o laptop nas mãos.
+- [x] **Os dois lados.** Dá para jogar de Fernandinho, com tutorial próprio, contra um Elemarzinho que luta sozinho em três níveis.
 - [ ] **Mais perto do vídeo.** Quadros desenhados, câmera que gira, chutes, passos com peso, menus e telão já entraram. Faltam o rosto do Fernandinho, fogo e raio com mais luz e quem apanha sentir o golpe. O que falta está nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
 - [ ] **Em breve: Gabrielzinho, o arquiteto furioso!** O [modelo em 3D](https://github.com/ElemarJR/gabrielzinho-3d) está pronto e se mexe. Faltam os golpes próprios e a entrada na luta.
-- [ ] **Um Fernandinho mais esperto.** Ler melhor o salto e o mergulho, e acertar a dificuldade com gente jogando.
+- [ ] **Adversários mais espertos.** Ler melhor o salto e o mergulho, e acertar a dificuldade dos dois com gente jogando.
 - [ ] **Vozes e celular.** Interjeições gravadas pelos dois e jogo fluido em telefones comuns.
-- [ ] **Em aberto:** jogar com o Fernandinho.
 
 ## Por dentro
 
@@ -55,13 +57,13 @@ npm run movimentos   # grava os golpes no modelo oficial de cada um
 | --- | --- |
 | [`src/sim/`](src/sim/) | As regras da luta, separadas do desenho. A mesma semente e os mesmos comandos dão sempre a mesma luta |
 | [`src/data/combate.json`](src/data/combate.json) | Todos os números de golpes e recursos |
-| [`src/ai/`](src/ai/) | O Fernandinho e os robôs que jogam contra ele nos testes |
+| [`src/ai/`](src/ai/) | As inteligências do Fernandinho e do Elemarzinho, e os robôs que jogam contra elas nos testes |
 | [`src/view/`](src/view/) | Palco, câmera, efeitos, poses e som |
 | [`personagens/`](personagens/) | O repositório oficial de cada personagem, como submódulo. [Elemarzinho](https://github.com/ElemarJR/elemarzinho-3d) e [Fernandinho](https://github.com/ElemarJR/fernandinho-3d) |
 | [`jogar/`](jogar/) | O jogo montado, em um arquivo só |
 | [`tools/`](tools/) | Montagem, simulação em massa e ajuste da inteligência artificial |
 
-O Fernandinho não usa modelo de linguagem. Ele é lógica de jogo e roda no seu navegador: vê a luta com atraso, como uma pessoa, e muda de estilo quando percebe que você está se repetindo. Ele ainda perde para algumas jogadas repetidas com precisão. Se achar uma, conte nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
+Os adversários não usam modelo de linguagem. São lógica de jogo e rodam no seu navegador: veem a luta com atraso, como uma pessoa, e mudam de ideia quando percebem que você está se repetindo. Eles ainda perdem para algumas jogadas repetidas com precisão. Se achar uma, conte nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
 
 [Resultados das partidas simuladas](docs/dados/simulacao.md) · [Recursos e licenças](docs/INVENTARIO.md)
 

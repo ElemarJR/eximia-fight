@@ -99,7 +99,7 @@ A primeira tentativa (planos 5 a 8) falha: Fernandinho consegue se defender e de
 
 "Frente" e "trás" são sempre relativos ao adversário. Comandos dados até 8 t antes do fim de uma recuperação ficam guardados e saem assim que possível.
 
-O Fernandinho é controlado pela IA. Cada mecânica dele traz o **gatilho da IA** e também um **comando reservado**, para o dia em que ele virar jogável.
+O jogador escolhe o lado. No Fernandinho, os mesmos botões valem outros golpes, e o Raio gigante tem botão próprio: O no teclado, LT no controle. Cada mecânica dele traz o **gatilho da IA** e o **comando** de quem joga.
 
 ---
 
@@ -346,7 +346,7 @@ Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os 
 |---|---|
 | Origem | **Proposta**. Ele precisa de uma resposta rápida de perto |
 | Gatilho da IA | Jogador a menos de 1,5 u, ou para punir um golpe defendido |
-| Comando reservado | Riscar |
+| Comando | Riscar |
 | Preparação | 7 t |
 | Execução | 3 t, com o laptop fechado, na horizontal |
 | Alcance | 1,1 u, com 0,5 u de avanço |
@@ -361,7 +361,7 @@ Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os 
 |---|---|
 | Origem | **Proposta**, pedida pelo Elemar em 29/12/2026 |
 | Gatilho da IA | Jogador a menos de 2,3 u, no chão. Pesa mais quando ele está exposto ou quando o Fernandinho está encurralado |
-| Comando reservado | Chutar |
+| Comando | Chutar |
 | Preparação | 11 t |
 | Execução | 4 t, com o laptop recolhido junto ao corpo |
 | Alcance | 1,4 u, com 0,4 u de avanço |
@@ -376,7 +376,7 @@ Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os 
 |---|---|
 | Origem | **Vídeo**, q347–369 |
 | Gatilho da IA | Distância acima de 5 u, ou jogador levantando de uma queda |
-| Comando reservado | Desenhar |
+| Comando | Desenhar |
 | Preparação | 24 t, com a tela acesa em ciano e reflexo no chão |
 | Execução | Projétil a 30 u/s, entre 0,7 e 1,3 u de altura. Um por vez |
 | Alcance | A arena inteira |
@@ -394,7 +394,7 @@ No vídeo, o disparo desce e racha o chão. No jogo ele é horizontal, e a racha
 |---|---|
 | Origem | **Vídeo**, q430–479. O raio de q108–131 é a mesma técnica, em linha reta |
 | Gatilho da IA | Jogador sem Tinta para uma parede, no topo da rampa, ou a mais de 7 u |
-| Comando reservado | Botão próprio na simulação. Segurar Desenhar fica como proposta para quando ele for jogável |
+| Comando | Botão próprio: O, ou LT no controle |
 | Preparação | 70 t. Uma janela gigante cresce acima da cabeça. A mira segue o jogador até o tick 40 e **trava nos últimos 30 t**, com som e mudança de cor |
 | Execução | 45 t de raio contínuo, com 0,8 u de espessura |
 | Alcance | A arena inteira, em qualquer ângulo para cima |
@@ -411,7 +411,7 @@ No vídeo, o disparo desce e racha o chão. No jogo ele é horizontal, e a racha
 |---|---|
 | Origem | **Vídeo**, q206–288 |
 | Gatilho da IA | Jogador em arrancada, entre 3 e 7 u |
-| Comando reservado | Baixo + Desenhar |
+| Comando | Baixo + Desenhar |
 | Preparação | 30 t, agachado com as mãos na tampa |
 | Execução | 8 janelas surgem em sequência, em 20 t, e ficam 150 t. Ele pode se levantar e agir depois da recuperação |
 | Alcance | Começa a 0,8 u dele e ocupa 2,4 u, com 1,6 u de altura |
@@ -427,7 +427,7 @@ No vídeo, o disparo desce e racha o chão. No jogo ele é horizontal, e a racha
 |---|---|
 | Origem | **Vídeo**, q266–313 |
 | Gatilho da IA | Golpe aéreo a caminho, ou leitura de repetição do jogador |
-| Comando reservado | Defender |
+| Comando | Defender |
 | Preparação | 3 t |
 | Execução | Enquanto segurar. Cobre a frente e o alto |
 | Alcance | O próprio corpo |
@@ -443,7 +443,7 @@ No vídeo, o disparo desce e racha o chão. No jogo ele é horizontal, e a racha
 |---|---|
 | Origem | **Vídeo**, q318–342 |
 | Gatilho da IA | Jogador defendendo de perto, parede próxima, ou logo depois de uma Faísca |
-| Comando reservado | Marcar |
+| Comando | Marcar |
 | Preparação | 18 t. Depois de uma Faísca, 14 t |
 | Execução | 5 t, com o laptop aberto e um passo largo à frente |
 | Alcance | 1,3 u, mais 0,8 u de avanço |

@@ -53,10 +53,12 @@ export class Elemarzinho {
     if (e.est === 'bloqueado') this.bloqueou = true; else if (this.bloqueou) { this.bloqueou = false; if (this.d < 2 && this.r() < this.n.contra) this.entrar('combo', 'contra'); }
     this.reagir(l, e, this.v); if (!this.ato) this.escolher(l, e, this.v); this.fazer(c, l, e, this.v); if (e.est === 'ar') this.noAr(c, e, this.v); this.frear(c, e, this.v); return c;
   }
+  // o mergulho desce em diagonal: só acerta se a distância combina com a altura
+  mira(e) { return this.d > e.y - 2.2 && this.d < e.y + 1.1; }
   // todo salto pode virar ataque: mergulha em quem está ocupado, chuta ou risca quem espera embaixo
   noAr(c, e, v) {
     if (['mergulhar', 'rampa', 'voadora', 'trincar', 'degraus'].includes(this.ato)) return; if (this.saltoN !== e.saltoN) { this.saltoN = e.saltoN; this.ataca = this.r() < 0.25 + 0.7 * this.n.contra; this.comPe = this.r() < 0.6; } if (!this.ataca) return;
-    const { d, um } = this, ocupado = v.car > 0 || v.est === 'tela' || v.est === 'abas' || (v.est === 'golpe' && v.golpe === 'envio'), desce = e.vy < 0; if (ocupado && desce && e.rec >= 1 && e.y > 0.9 && d > 0.7 && d < e.y + 0.9) c.marcar = um; else if (desce && e.y < 1.5 && d < 1.75) c[this.comPe ? 'chutar' : 'riscar'] = um;
+    const { d, um } = this, ocupado = v.car > 0 || v.est === 'tela' || v.est === 'abas' || (v.est === 'golpe' && v.golpe === 'envio'), desce = e.vy < 0; if (ocupado && desce && e.rec >= 1 && e.y > 0.9 && this.mira(e)) c.marcar = um; else if (desce && e.y < 1.5 && d < 1.75) c[this.comPe ? 'chutar' : 'riscar'] = um;
   }
   // não entra andando na barreira de janelas; só passa por cima, ou apaga
   frear(c, e, v) {
@@ -156,13 +158,13 @@ export class Elemarzinho {
       case 'saltar': if (T >= this.em) { c.cima = um; c[fr] = d > 3 && !v.abas; if (e.est === 'ar' || T > this.em + 10) fim(); } return;
       case 'saltarTras': c.cima = um; c[tr] = true; if (e.est === 'ar' || k > 10) fim(); return;
       case 'saltarSobre': c[fr] = true; if (chao) c.cima = um; if (e.est === 'ar' && e.t > 6) fim(); return;
-      case 'mergulhar': if (k < 7) { c[fr] = true; c.cima = um; } else if (e.est === 'ar') { c[fr] = true; if (e.t > 12 && d < 3.4) c.marcar = um; } if (k > 14 && (chao || e.est === 'recup')) fim(); return;
+      case 'mergulhar': if (k < 7) { c[fr] = true; c.cima = um; } else if (e.est === 'ar') { c[fr] = true; if (e.t > 12 && this.mira(e)) c.marcar = um; } if (k > 14 && (chao || e.est === 'recup')) fim(); return;
       case 'voadora': if (this.fase === 0) { if (d > 3.4 && k < 40) return corre(); this.fase = 1; } if (e.est === 'ar') { if (e.t > 18 && d < 1.9) c.chutar = um; this.fase = 2; } else if (this.fase === 1) { c[fr] = true; c.cima = um; } else if (chao) { if (d < 1.7 && this.r() < this.n.contra) return this.entrar('combo'); fim(); } return;
       case 'parede': c.desenhar = um; if (e.est === 'paredePrep' || k > 14) return this.entrar('abrigar', '', { ate: T + 40 }); return;
       // atrás da parede ela segura um instante e sai para atacar quando ele se abre
       case 'abrigar': if (!l.parede && k > 24) return fim(); if (l.parede && v.est !== 'tela' && !l.projetil) { const x = Math.abs(l.parede.x - e.x); if (k === 1 || x < 1.15 || this.costas < 0.9) this.rumo = x < 1.15 && this.costas > 0.9 ? tr : fr; else if (x > 1.9) this.rumo = fr; if (x > 1 || this.rumo === tr) c[this.rumo] = true; } if (T >= this.ate) fim(); return;
       case 'descer': c.baixo = true; if (e.y <= 0.01) fim(); return;
-      case 'rampa': if (k < 5) { c[fr] = true; c.desenhar = um; } else if (e.est === 'ar') { if (e.t > 13 && d < 4.4) c.marcar = um; } else if (e.y > 1.9 || (e.est === 'subir' && e.y > 1.4 && d < 4)) { c.cima = um; c[fr] = true; } else if (k > 18 && (chao || e.est === 'recup')) fim(); return;
+      case 'rampa': if (k < 5) { c[fr] = true; c.desenhar = um; } else if (e.est === 'ar') { if (e.t > 13 && this.mira(e)) c.marcar = um; } else if (e.y > 1.9 || (e.est === 'subir' && e.y > 1.4 && d < 4)) { c.cima = um; c[fr] = true; } else if (k > 18 && (chao || e.est === 'recup')) fim(); return;
       case 'sobreAbas': if (!this.passarPorCima(c, e, v)) return fim(); if (e.est === 'ar' && e.t > 22 && d < 3) c.marcar = um; if (k > 70 && chao) fim(); return;
       case 'apagarAbas': { const b = v.abas; if (!b) return fim(); const bd = Math.min(Math.abs(b.a - e.x), Math.abs(b.b - e.x)); if (bd > 1.35 + MEIO) c[fr] = true; else c.marcar = um; if (k > 80 || (e.est === 'golpe' && e.t > 30)) fim(); return; }
       case 'punir': if (!v.car && k > this.n.atraso + 30) return fim(); if (this.passarPorCima(c, e, v)) return; if (d > 1.7) corre(); else c.riscar = um; if (v.est === 'lancado') fim(); return;
@@ -170,7 +172,7 @@ export class Elemarzinho {
       case 'trincar': case 'degraus': {
         const F = this; if (F.fase === 0) { if (d > 4.9) return k > 70 ? fim() : corre(); F.fase = d < 2.6 ? 9 : 1; F.em = k; } if (F.fase === 9) { c[tr] = true; if (d > 2.8 || k - F.em > 34 || F.costas < 0.8) F.fase = 1; else return; }
         if (F.fase === 1) { c.baixo = true; c.desenhar = um; if ((l.degraus?.blocos.length || 0) >= 2) F.fase = 2; else if (e.rec < 1 && e.est !== 'degrauPrep') return fim(); if (k > 90) return fim(); } if (F.fase === 2) { c.cima = um; if (d > 2.2) c[fr] = true; if (e.est === 'ar') F.fase = 3; else if (chao && e.y < 0.05 && k > 60) return fim(); }
-        if (F.fase === 3) { if (e.est === 'ar') { if (d > 1.6) c[fr] = true; if (e.t > 11) c.marcar = um; } if (chao || e.est === 'recup') fim(); } return; }
+        if (F.fase === 3) { if (e.est === 'ar') { if (d > 1.6) c[fr] = true; else if (d < e.y - 2.2) c[tr] = true; if (e.t > 11 && this.mira(e)) c.marcar = um; } if (chao || e.est === 'recup') fim(); } return; }
       default: fim();
     }
   }

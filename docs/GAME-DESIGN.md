@@ -34,7 +34,7 @@ Dois consultores de tecnologia e negócios sobem ao palco para resolver uma dive
 |---|---|
 | Gênero | Luta lateral, com construção de cenário |
 | Jogador | Controla o Elemarzinho |
-| Adversário | Fernandinho, controlado pela IA |
+| Lados | O jogador escolhe Elemarzinho ou Fernandinho. A IA controla o outro |
 | Partida | Melhor de três rounds, de 2 a 4 minutos no total |
 | Plataforma | Navegador, em computador e celular |
 | Visual | Personagens e palco em 3D. Impactos decisivos em desenho 2D |
@@ -144,7 +144,7 @@ O humor vem do trabalho de consultoria, aplicado com seriedade a uma luta.
 
 | Item | Definição |
 |---|---|
-| Papel | Adversário, controlado pela IA |
+| Papel | Jogador ou adversário, conforme o lado escolhido |
 | Ideia | Tem ferramenta para tudo e usa todas ao mesmo tempo |
 | Arma | Laptop cinza |
 | Luta | Controle de distância, pressão e contra-ataque |
@@ -299,6 +299,26 @@ O Sênior reage em 14 ticks, próximo do limite humano. Os golpes de Riscar são
 
 ---
 
+## 7-B. A inteligência artificial do Elemarzinho
+
+Vale para ela tudo o que está em 7.1. O jeito de pensar é outro, porque ele luta de perto: em vez de dar nota a cada botão, escolhe uma **jogada** e vai até o fim dela.
+
+1. Reconhece a situação: longe, médio, perto, encurralado, adversário na defesa, exposto, caído, com o laptop travado, ou barreira no caminho.
+2. Sorteia uma jogada pelos pesos do nível. São cerca de trinta, de "finge a entrada e recua" a "dois degraus e Ponto Final".
+3. Reage ao que vê começar: projétil, raio gigante, empurrão, golpe de perto e janelas.
+4. Lembra dos últimos 14 gestos do jogador e do resultado de cada jogada. O que deu certo ganha peso, o que custou vida perde.
+5. Entre uma jogada e outra, não espera parado: mede a distância com passos curtos.
+
+| | Júnior | Pleno | Sênior |
+|---|---|---|---|
+| Vê com atraso de | 30 ticks | 21 ticks | 14 ticks |
+| Escolhe ao acaso | 35% | 15% | 5% |
+| Lembra do jogador | Não | Em parte | Sim |
+
+Pesos em `src/data/ia-elemarzinho.json`. Medição: `node tools/simular-elemarzinho.mjs`. Ajuste: `node tools/treinar-elemarzinho.mjs`.
+
+---
+
 ## 8. Estrutura da partida
 
 ### 8.1 Fluxo
@@ -333,7 +353,7 @@ O Ponto Final alto não é ensinado ali. Aparece como dica na tela de resultado,
 |---|---|
 | Duelo contra a IA | Primeira |
 | Treino livre, com caixas de contato visíveis | Primeira |
-| Fernandinho jogável | Depois |
+| Fernandinho jogável, contra a IA do Elemarzinho | Pronto em 30/12/2026 |
 | Dois jogadores no mesmo computador | Depois |
 | Outros palcos e consultores | Depois |
 
@@ -579,7 +599,6 @@ O design supõe estas condições. A arquitetura vem na próxima etapa.
 
 | Decisão | Minha recomendação | Por que importa |
 |---|---|---|
-| O jogador pode escolher o Fernandinho? | Não na primeira versão | Dobra o trabalho de IA. Os comandos já estão reservados |
 | Quem faz as vozes? | Vocês dois, só interjeições e quatro falas cada | Dá identidade com meia hora de gravação |
 | Os quadros 2D serão ilustrados como? | Partir dos dois do vídeo e refazer em alta resolução, conforme as fichas | O vídeo tem 848 × 480, pouco para tela cheia |
 | Onde publicar? | Página própria, com link para compartilhar | Define endereço, medição e texto de divulgação |
