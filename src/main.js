@@ -1,19 +1,22 @@
 import { Luta, vazio, DADOS as D } from './sim/sim.js';
 import { Fernandinho, IA } from './ai/fernandinho.js';
+import { Elemarzinho, IA_E } from './ai/elemarzinho.js';
 import { Robo } from './ai/robos.js';
 import { Cena } from './view/cena.js';
 import { tocar, acordar, volumes, musica, abaixar } from './view/som.js';
 import { DURA, SONS } from './view/abertura.js';
 import { Entradas, ACOES, teclaDe, botaoDe } from './entradas.js';
 import { op, guardar } from './opcoes.js';
-import { Aula } from './aula.js';
+import { novaAula } from './aula.js';
 const ABRE = Math.round(DURA * 60); // cena de abertura, em passos
 
 const $ = (i) => document.getElementById(i);
 const PASSO = 1000 / 60;
 const XIS = '<svg class="x" viewBox="0 0 10 10"><path d="M1 1 9 9M9 1 1 9" stroke="#fff" stroke-width="2.6"/></svg>';
-const TELAS = ['menu', 'adversario', 'tutorial', 'fim', 'pausa', 'opcoes', 'comandos', 'medida'];
-const RESPOSTA = {
+const TELAS = ['menu', 'lado', 'adversario', 'tutorial', 'fim', 'pausa', 'opcoes', 'comandos', 'medida'];
+const NOME = { e: 'Elemarzinho', f: 'Fernandinho' }, OUTRO = { e: 'f', f: 'e' };
+// o que mais tirou vida, e o que fazer da próxima vez. O primeiro item junta os golpes que contam como um só
+const RESPOSTA = { e: {
   bicuda: ['O chute', (k) => `Ele empurra para longe, mas é lento. Defenda com ${k('defender')} ou acerte antes com ${k('riscar')}.`],
   tampada: ['O golpe de perto', (k) => `Segure ${k('defender')} e responda com ${k('riscar')} assim que soltar.`],
   empurra: ['O empurrão', (k) => `Ele ignora a defesa. Role com ${k('defender')}+direção, ou salte.`],
@@ -21,7 +24,14 @@ const RESPOSTA = {
   abas: ['A barreira de janelas', (k) => `Passe por cima correndo: ${k('correr')}+${k('dir')} e ${k('cima')}.`],
   tela: ['O raio gigante', (k) => `Quando a janela crescer, faça uma parede com ${k('desenhar')}.`],
   'estilhaço': ['A madeira da sua parede', () => 'Ele empurra a parede em cima de você. Fique a mais de um passo dela.'],
-};
+}, f: {
+  riscar1: ['A sequência de riscos', (k) => `Segure ${k('defender')} e responda com ${k('riscar')} assim que soltar.`, ['riscar2', 'riscar3', 'riscarAr']],
+  marcar: ['O golpe forte', (k) => `É lento. Acerte antes com ${k('riscar')}, ou segure ${k('defender')}.`],
+  chute: ['O chute', (k) => `Segure ${k('defender')} e responda com ${k('marcar')}.`, ['rasteira']],
+  voadora: ['O chute no ar', (k) => `Quando ele saltar, segure ${k('defender')}.`],
+  pontoFinal: ['O mergulho', (k) => `Quando ele saltar, segure ${k('defender')}. Com o laptop travado, saia de baixo.`],
+} };
+const AULA = { e: 'aula', f: 'aulaF' };
 const NOME_ROUND = ['Diagnóstico', 'Proposta', 'Entrega'];
 
 function principal() {
@@ -29,8 +39,9 @@ function principal() {
   // modo: menu, luta, fim. tipo: duelo, aula, treino, medir
   let modo = 'menu', tipo = 'duelo', luta = null, ia = null, robo = null, aula = null, medida = null;
   let nivel = op.nivel, semente = 1, ant, acum = 0, ult = 0, tempo = 0, pausado = false, lentoAte = 0, inicio = 0, deEntrada = false;
-  let grava = [], ensinouFaisca = 0, telaAberta = 'menu', voltarPara = 'menu', trocando = null;
+  let lado = 'e', depois = 'lutar', grava = [], ensinouFaisca = 0, telaAberta = 'menu', voltarPara = 'menu', trocando = null;
   const treino = { f: 'parado', t: 0 };
+  const TREINO = { e: [['parado', 'Parado'], ['defende', 'Defende'], ['envio', 'Projétil'], ['abas', 'Janelas'], ['tela', 'Raio'], ['empurra', 'Empurrão'], ['ia', 'Luta']], f: [['parado', 'Parado'], ['defende', 'Defende'], ['riscar', 'Riscar'], ['salto', 'Mergulho'], ['parede', 'Parede'], ['corre', 'Corre'], ['ia', 'Luta']] };
 
   // ---------- telas ----------
   function mostrar(id) {
@@ -44,24 +55,33 @@ function principal() {
   function dizer(html, ms) { const m = $('msg'); m.innerHTML = html; m.style.opacity = 1; msgAte = tempo + ms / 1000; }
   function avisar(html, ms) { const a = $('aviso'); a.innerHTML = html; a.style.opacity = 1; avisoAte = tempo + ms / 1000; }
   function vencerTextos() { if (msgAte && tempo > msgAte) { msgAte = 0; $('msg').style.opacity = 0; } if (avisoAte && tempo > avisoAte) { avisoAte = 0; $('aviso').style.opacity = 0; } }
-  const icone = (acao) => ent.usaToque ? `<kbd>${{ esq: '←', dir: '→', cima: 'Saltar', baixo: '↓', correr: '→→', riscar: 'Riscar', marcar: 'Marcar', chutar: 'Chutar', desenhar: 'Desenhar', defender: 'Defender' }[acao]}</kbd>` : `<kbd>${teclaDe(acao)}</kbd>`;
-  const combo = (lista) => lista.map((g) => g.map(icone).join('+')).join('<i>depois</i>');
+  const TOQUE = { e: { riscar: 'Riscar', marcar: 'Marcar', desenhar: 'Desenhar' }, f: { riscar: 'Tampada', marcar: 'Empurrar', desenhar: 'Projétil', tela: 'Raio' } };
+  const TRACO = { desenhar: 'M3 12h11M10 7l5 5-5 5M18 6v12M21 9v6', marcar: 'M3 12h9M8 7l5 5-5 5M15 4h5v16h-5', riscar: 'M4 17l13-9 3 4-13 9zM5 8l3 2M10 4l2 3' };
+  const icone = (acao, q = lado) => ent.usaToque ? `<kbd>${TOQUE[q][acao] || { esq: '←', dir: '→', cima: 'Saltar', baixo: '↓', correr: '→→', chutar: 'Chutar', defender: 'Defender' }[acao]}</kbd>` : `<kbd>${teclaDe(acao)}</kbd>`;
+  const combo = (lista) => lista.map((g) => g.map((a) => icone(a)).join('+')).join('<i>depois</i>');
 
   // ---------- começo de luta ----------
   const foto = () => ({ e: { x: luta.e.x, y: luta.e.y }, f: { x: luta.f.x, y: luta.f.y } });
   function limparTela() { msgAte = avisoAte = 0; $('msg').style.opacity = 0; $('aviso').style.opacity = 0; $('dica').style.opacity = 0; $('cartao').style.display = 'none'; }
-  function comecar(n, s, t = 'duelo') {
+  const rival = (n, s) => (lado === 'f' ? new Elemarzinho(n, s) : new Fernandinho(n, s));
+  // veste a tela com o lado escolhido: marca no placar, botões de toque e o que o adversário faz no treino
+  function vestirLado(q) {
+    lado = q; document.body.classList.toggle('lado-f', q === 'f'); for (const k of ['e', 'f']) $('voce-' + k).textContent = k === q ? 'Você' : '';
+    for (const a in TOQUE.f) { const b = $('tbt').querySelector(`[data-a=${a}]`); b.lastChild.data = TOQUE[q][a] || TOQUE.f[a]; const p = b.querySelector('path'); p.dataset.e ??= p.getAttribute('d'); p.setAttribute('d', (q === 'f' && TRACO[a]) || p.dataset.e); }
+    treino.f = 'parado'; $('treino').innerHTML = `<span>${NOME[OUTRO[q]]}</span>` + TREINO[q].map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === 'parado'}">${t}</button>`).join('');
+  }
+  function comecar(n, s, t = 'duelo', q = op.lado) {
     if (t !== 'medir') { if (medida) fecharMedida(); robo = null; }
-    tipo = t; nivel = n; semente = s ?? (Date.now() % 1e9); luta = new Luta(semente); ia = new Fernandinho(n, semente); aula = null; grava = [];
+    vestirLado(q); tipo = t; nivel = n; semente = s ?? (Date.now() % 1e9); luta = new Luta(semente, { jogador: q }); ia = rival(n, semente); aula = null; grava = [];
     modo = 'luta'; pausado = false; limparTela(); cena.mostrarCaixas = t === 'treino'; $('dbg').style.display = 'none'; $('treino').style.display = t === 'treino' ? 'flex' : 'none'; $('tempo').style.visibility = t === 'treino' ? 'hidden' : 'visible';
     mostrar(null); novo();
   }
   function comecarAula() {
-    const escolhido = nivel; comecar('junior', 7, 'aula'); nivel = escolhido; aula = new Aula(); luta = aula.luta; ant = foto(); inicio = 40; cena.modoCam = 'luta'; cena.st.texto = false;
+    const escolhido = nivel; comecar('junior', 7, 'aula'); nivel = escolhido; aula = novaAula(lado); luta = aula.luta; ant = foto(); inicio = 40; cena.modoCam = 'luta'; cena.st.texto = false;
     $('tempo').style.visibility = 'hidden'; $('pular').style.display = 'block'; dizer(`Tutorial<small>${aula.titulo}</small>`, 1300); infoAula();
   }
   function infoAula() { const v = tipo === 'aula' && aula && !aula.feito && modo === 'luta', i = $('info'); i.style.display = v && !pausado ? 'block' : 'none'; $('hud').classList.toggle('sem', !!v); if (v) i.innerHTML = `<div class="cab"><strong>Tutorial</strong>Passo ${aula.passoN + 1} de 4<span class="bar">${[0, 1, 2, 3].map((q) => `<u class="${q < aula.passoN ? 'on' : q === aula.passoN ? 'at' : ''}"></u>`).join('')}</span></div><p>${aula.texto}</p>`; }
-  function fimAula() { setTimeout(infoAula); op.aula = true; guardar(); $('pular').style.display = 'none'; comecar(nivel); }
+  function fimAula() { setTimeout(infoAula); op[AULA[lado]] = true; guardar(); $('pular').style.display = 'none'; comecar(nivel); }
   function novo() {
     const r = luta.partida.round, primeira = r === 1 && tipo === 'duelo' && !window.__agente; ant = foto(); ia.zerar(); acum = 0; $('cartao').style.display = 'none'; $('pular').style.display = 'none'; cena.st.fim = false; cena.reiniciar(r === 1); if (primeira || tipo !== 'duelo' || r === 1) cena.palco.placar(null);
     if (primeira && !op.movimento) { cena.modoCam = 'entrada'; cena.tAb = 0; inicio = ABRE + 78; cena.st.texto = true; deEntrada = true; } else { cena.modoCam = 'luta'; inicio = tipo === 'treino' ? 10 : 78; cena.st.texto = false; deEntrada = false; } hudVisivel();
@@ -70,21 +90,27 @@ function principal() {
   let toqueAb = false; addEventListener('pointerdown', () => { toqueAb = cena.modoCam === 'entrada'; });
   function hudVisivel() { document.body.classList.toggle('ent', deEntrada); document.body.classList.toggle('abre', deEntrada); toqueAb = false; }
   function anunciar() { const r = luta.partida.round; dizer(`${NOME_ROUND[Math.min(2, r - 1)]}<small>Round ${r}</small>`, 1050); }
-  function pausar(p) { if (modo !== 'luta' || tipo === 'medir') return; pausado = p; ent.limpar(); if (p) { $('rcmd').innerHTML = grupos().flatMap((g) => g.l).filter(([a]) => ['Saltar', 'Riscar', 'Marcar', 'Kickoff', 'Rasteira', 'Parede', 'Rampa', 'Defender', 'Rolar'].includes(a)).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('reco').textContent = tipo === 'aula' ? 'Recomeçar o tutorial' : tipo === 'treino' ? 'Recomeçar o treino' : 'Recomeçar a luta'; mostrar('pausa'); } else mostrar(null); }
+  function pausar(p) { if (modo !== 'luta' || tipo === 'medir') return; pausado = p; ent.limpar(); if (p) { $('rcmd').innerHTML = grupos(lado).flatMap((g) => g.l).filter(([a]) => ['Saltar', 'Riscar', 'Marcar', 'Kickoff', 'Rasteira', 'Parede', 'Rampa', 'Defender', 'Rolar', 'Tampada', 'Empurrão', 'Chute', 'Projétil', 'Janelas', 'Raio gigante'].includes(a)).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('reco').textContent = tipo === 'aula' ? 'Recomeçar o tutorial' : tipo === 'treino' ? 'Recomeçar o treino' : 'Recomeçar a luta'; mostrar('pausa'); } else mostrar(null); }
   function casa() { modo = 'menu'; luta = null; aula = null; robo = null; cena.mostrarCaixas = false; $('dbg').style.display = 'none'; $('treino').style.display = 'none'; $('pular').style.display = 'none'; limparTela(); musica(0); cena.palco.placar(null); cena.tc = 0; cena.st.fim = false; mostrar('menu'); }
 
   // ---------- um passo da luta ----------
   function comandoTreino() {
     const c = vazio(), f = luta.f, t = treino.t++; if (treino.f === 'ia') return ia.comando(luta); if (treino.f === 'defende') { c.defender = true; return c; }
+    if (lado === 'f') {
+      const e = luta.e, d = Math.abs(e.x - f.x), para = f.x > e.x ? 'dir' : 'esq', fora = para === 'dir' ? 'esq' : 'dir', um = t % 2 === 0;
+      if (treino.f === 'riscar') { if (d > 1.65) c[para] = true; else if (t % 100 < 40) c.riscar = um; } if (treino.f === 'parede' && !luta.parede && t % 60 === 0) c.desenhar = true;
+      if (treino.f === 'salto') { if (e.est === 'ar') { c[para] = true; if (e.t > 13) c.marcar = um; } else if (d > 4) c[para] = true; else if (t % 110 > 80) { c[para] = d > 1.4; c.cima = um; } else if (d < 2.5) c[fora] = true; }
+      if (treino.f === 'corre') { const ida = t % 300 < 170; c[ida ? para : fora] = ida ? d > 2.2 : d < 7; c.correr = ida && d > 2.2; } return c;
+    }
     const livre = f.est === 'parado' && !f.carregando; if (!livre || t % 110 !== 40) return c;
     if (treino.f === 'envio') c.desenhar = true; if (treino.f === 'abas') { c.baixo = true; c.desenhar = true; } if (treino.f === 'tela') c.tela = true; if (treino.f === 'empurra') c.marcar = true; return c;
   }
   function tick() {
     if (inicio > 0) { inicio--; const c = ent.ler(); if (cena.modoCam === 'entrada') { cena.tAb = (ABRE + 78 - inicio) / 60; for (const [q, n] of SONS) if (Math.round(q * 60) === ABRE + 78 - inicio) tocar({ tipo: n }); if (inicio <= 78) cena.modoCam = 'luta'; if (toqueAb && inicio < ABRE + 55) { cena.modoCam = 'luta'; inicio = 78; } } if (cena.modoCam === 'entrada' && inicio < ABRE + 55 && (c.riscar || c.marcar || c.desenhar || c.defender || c.cima)) { cena.modoCam = 'luta'; inicio = 78; } if (tipo === 'duelo') { if (deEntrada && inicio === ABRE + 78 - 66) cena.st.texto = false; if (inicio === 77 && deEntrada) { deEntrada = false; cena.st.texto = false; hudVisivel(); anunciar(); } if (inicio === 12) dizer('Pauta aberta!', 650); } return; }
-    ant = foto(); let cE = robo ? robo.comando(luta) : ent.ler(), cF = tipo === 'aula' ? aula.comandoF() : tipo === 'treino' ? comandoTreino() : ia.comando(luta);
+    ant = foto(); const meu = robo ? robo.comando(luta) : ent.ler(), dele = tipo === 'aula' ? aula.comandoRival() : tipo === 'treino' ? comandoTreino() : ia.comando(luta), [cE, cF] = lado === 'e' ? [meu, dele] : [dele, meu];
     const t0 = medida ? performance.now() : 0; const evs = luta.passo(cE, cF); if (medida) medida.sim.push(performance.now() - t0); else grava.push([cE, cF]);
     cena.passo(luta); reagir(evs);
-    if (tipo === 'aula') { const n = aula.passoN; aula.depois(evs); if (aula.feito) return fimAula(); if (aula.passoN !== n) { ant = foto(); cena.reiniciar(); dizer(aula.titulo, 900); infoAula(); } if (aula.ok === 1) dizer('Isso!', 700); }
+    if (tipo === 'aula') { const n = aula.passoN, tx = aula.texto; aula.depois(evs); if (!aula.feito && aula.texto !== tx) infoAula(); if (aula.feito) return fimAula(); if (aula.passoN !== n) { ant = foto(); cena.reiniciar(); dizer(aula.titulo, 900); infoAula(); } if (aula.ok === 1) dizer('Isso!', 700); }
     if (tipo === 'treino') cuidarTreino();
     if (tipo === 'medir') return;
     if (luta.fimRound) { const t = luta.fimRound.t; if (t === 66 && !luta.partida.fim) { cena.palco.placar([luta.partida.e, luta.partida.f]); document.body.classList.add('ent'); cena.st.texto = true; cena.modoCam = 'placar'; cena.tc = 0; $('msg').style.opacity = 0; } if (t === 66 && luta.partida.fim) { cena.modoCam = 'fim'; cena.tc = 0; $('msg').style.opacity = 0; cena.alvo = luta.partida.fim; } const vai = luta.partida.fim === 'e' && luta.fimRound.motivo === 'nocaute' && !cena.reduzirMov, pula = vai && t > 160 && ent.esperando; if (pula || t === (vai ? 360 : luta.partida.fim ? 210 : 180)) { if (luta.partida.fim) return resultado(); luta.proximoRound(); novo(); } }
@@ -94,15 +120,17 @@ function principal() {
       if (tipo !== 'medir') tocar(k); cena.evento(k, luta);
       if (tipo === 'medir') continue;
       if (k.tipo === 'limite') lentoAte = performance.now() + 330;
-      if (k.tipo === 'carregando' && tipo !== 'aula') avisar('Laptop travado!', 1100);
+      if (k.tipo === 'carregando' && tipo !== 'aula') avisar(lado === 'e' ? 'Laptop travado!' : 'Seu laptop travou: fuja!', 1100);
+      // nas primeiras lutas, avisa antes de o laptop dele encher
+      if (lado === 'f' && tipo === 'duelo' && ['envio', 'abasPrep', 'golpe'].includes(k.tipo) && k.quem !== 'e' && op.dicaCalor < 4 && !luta.vistos.calor && luta.f.rec >= luta.f.recMax - 3) { luta.vistos.calor = true; op.dicaCalor++; guardar(); avisar('O laptop está esquentando: pare um pouco', 1300); }
       if (k.tipo === 'quadro') { dizer(k.qual === 'faisca' ? 'Faísca!' : 'Tela trincada!', k.ticks * 15); }
-      if (k.tipo === 'guardaQuebra') { avisar('Guarda quebrada: faltou Tinta', 1300); $('tinta').classList.add('falta'); setTimeout(() => $('tinta').classList.remove('falta'), 1300); }
+      if (k.tipo === 'guardaQuebra') { avisar(lado === 'e' ? 'Guarda quebrada: faltou Tinta' : 'Você quebrou a guarda dele', 1300); $('tinta').classList.add('falta'); setTimeout(() => $('tinta').classList.remove('falta'), 1300); }
       // nas primeiras lutas, mostra uma resposta possível ao raio grande
-      if (k.tipo === 'telaCarga' && tipo === 'duelo' && op.dicaTela < 3) { op.dicaTela++; guardar(); avisar(luta.parede ? 'Fique atrás da parede' : luta.e.rec >= D.parede.custo ? `${icone('desenhar')} faz a parede` : `segure ${icone('defender')}`, 1100); }
-      if (k.tipo === 'semTinta') avisar('Sem Tinta', 500); if (k.tipo === 'miraTrava') abaixar(0.4); if (k.tipo === 'fimRound') terminou(k);
+      if (k.tipo === 'telaCarga' && lado === 'e' && tipo === 'duelo' && op.dicaTela < 3) { op.dicaTela++; guardar(); avisar(luta.parede ? 'Fique atrás da parede' : luta.e.rec >= D.parede.custo ? `${icone('desenhar')} faz a parede` : `segure ${icone('defender')}`, 1100); }
+      if (k.tipo === 'semTinta' && lado === 'e') avisar('Sem Tinta', 500); if (k.tipo === 'miraTrava') abaixar(0.4); if (k.tipo === 'fimRound') terminou(k);
     }
     if (luta.e.est === 'mergulhoPrep' && luta.e.t === 1) abaixar(0.35);
-    const q = luta.faisca; if (tipo !== 'medir' && q && !q.trava && !q.resp && q.t > q.abre && ensinouFaisca < 180) { ensinouFaisca++; avisar(icone('defender'), 120); }
+    const q = luta.faisca; if (lado === 'e' && tipo !== 'medir' && q && !q.trava && !q.resp && q.t > q.abre && ensinouFaisca < 180) { ensinouFaisca++; avisar(icone('defender'), 120); }
   }
   function cuidarTreino() { luta.relogio = D.round.ticks; const e = luta.e, f = luta.f; for (const o of [e, f]) if (o.vida < D.vida && o.est === 'parado' && !luta.congelado) o.vida = Math.min(D.vida, o.vida + 6); if (e.vida < 60) e.vida = 60; if (f.vida < 60) f.vida = 60; if (luta.tick % 60 === 0 && e.rec < D.tinta.max && treino.tinta !== false) e.rec++; }
   function terminou(k) {
@@ -113,13 +141,14 @@ function principal() {
   // ---------- resultado ----------
   let textoFim = '';
   function resultado() {
-    modo = 'fim'; const g = luta.partida.fim === 'e', n = IA.niveis[nivel].nome, seg = Math.round(grava.length / 60), p = [luta.partida.e, luta.partida.f];
-    $('ftit').textContent = g ? 'Você venceu' : 'Fernandinho venceu'; $('fim').className = 'tela capa ' + (g ? 'g' : 'p'); $('fim').style.setProperty('--final', `var(--${g ? 'vitoria' : 'derrota'})`);
-    $('ftab').innerHTML = [['Rounds', `${p[0]} a ${p[1]}`], ['Tempo de luta', `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`], ['Travadas do laptop', luta.estat.travamentos], ['Telas trincadas', luta.estat.trincas], ['Esquivas no limite', luta.estat.limites || 0], ['Dificuldade', n]].map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('');
-    textoFim = `eximia FIGHT: ${g ? 'venci' : 'perdi para'} o Fernandinho ${p[0]} a ${p[1]} no ${n}. Travei o laptop ${luta.estat.travamentos} ${luta.estat.travamentos === 1 ? 'vez' : 'vezes'} e trinquei a tela ${luta.estat.trincas}.`;
+    modo = 'fim'; const q = luta.partida.fim, g = q === lado, meu = NOME[lado], dele = NOME[OUTRO[lado]], n = IA.niveis[nivel].nome, seg = Math.round(grava.length / 60), p = [luta.partida[lado], luta.partida[OUTRO[lado]]];
+    // a arte e a cor são de quem venceu, seja o jogador ou não
+    $('ftit').textContent = g ? 'Você venceu' : `${dele} venceu`; $('fim').className = 'tela capa ' + (q === 'e' ? 'g' : 'p'); $('fim').style.setProperty('--final', `var(--${q === 'e' ? 'vitoria' : 'derrota'})`);
+    $('ftab').innerHTML = [['Rounds', `${p[0]} a ${p[1]}`], ['Tempo de luta', `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`], ['Travadas do laptop', luta.estat.travamentos], ['Telas trincadas', luta.estat.trincas], lado === 'e' ? ['Esquivas no limite', luta.estat.limites || 0] : ['Faíscas', luta.estat.faiscas], ['Dificuldade', n]].map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('');
+    textoFim = `eximia FIGHT: de ${meu}, ${g ? 'venci' : 'perdi para'} o ${dele} ${p[0]} a ${p[1]} no ${n}.` + (lado === 'e' ? ` Travei o laptop ${luta.estat.travamentos} ${luta.estat.travamentos === 1 ? 'vez' : 'vezes'} e trinquei a tela ${luta.estat.trincas}.` : ` Meu laptop travou ${luta.estat.travamentos} ${luta.estat.travamentos === 1 ? 'vez' : 'vezes'}.`);
     // o que mais custou vida, e o que fazer da próxima vez
-    const c = Object.keys(RESPOSTA).map((k) => [k, luta.estat['dano_' + k] || 0]).concat([['telaDefendida', 0]]).sort((a, b) => b[1] - a[1])[0]; $('causa').style.display = !g && c[1] > 0 ? 'block' : 'none'; if (!g && c[1] > 0) $('causa').innerHTML = `<b>${RESPOSTA[c[0]][0]}</b> foi o que mais tirou sua vida: ${Math.round(c[1])}. ${RESPOSTA[c[0]][1](icone)}`;
-    $('dicaFim').style.display = !g || luta.estat.trincas > 0 ? 'none' : 'flex'; $('dfk').innerHTML = `${icone('dir')}+${icone('desenhar')}, corra até o topo e, no ar, ${icone('marcar')}`; $('comp').textContent = 'Compartilhar'; mostrar('fim');
+    const R = RESPOSTA[lado], c = Object.keys(R).map((k) => [k, [k, ...(R[k][2] || [])].reduce((s, x) => s + (luta.estat['dano_' + x] || 0), 0)]).concat([['telaDefendida', 0]]).sort((a, b) => b[1] - a[1])[0]; $('causa').style.display = !g && c[1] > 0 ? 'block' : 'none'; if (!g && c[1] > 0) $('causa').innerHTML = `<b>${R[c[0]][0]}</b> foi o que mais tirou sua vida: ${Math.round(c[1])}. ${R[c[0]][1]((a) => icone(a))}`;
+    $('dicaFim').style.display = !g || lado === 'f' || luta.estat.trincas > 0 ? 'none' : 'flex'; $('dfk').innerHTML = `${icone('dir')}+${icone('desenhar')}, corra até o topo e, no ar, ${icone('marcar')}`; $('comp').textContent = 'Compartilhar'; mostrar('fim');
   }
   async function copiar(texto, botao) { const antes = botao.textContent; let ok = false; try { await navigator.clipboard.writeText(texto); ok = true; } catch { const a = document.createElement('textarea'); a.value = texto; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch { /* sem permissão */ } a.remove(); } botao.textContent = ok ? 'Copiado' : 'Não deu para copiar'; setTimeout(() => (botao.textContent = antes), 1800); }
 
@@ -176,7 +205,7 @@ function principal() {
   // ---------- medição de desempenho: 5 s de aquecimento e 60 s gravados, em 1920 x 1080 ----------
   const AQUECE = 5000, DURA = 60000;
   function iniciarMedida() {
-    comecar('pleno', 42, 'medir'); robo = new Robo('equilibrado', 42); medida = { t: 0, qs: [], sim: [], n: 0 }; inicio = 0; if (op.qualidade === 'auto') cena.qualidade(2);
+    comecar('pleno', 42, 'medir', 'e'); robo = new Robo('equilibrado', 42); medida = { t: 0, qs: [], sim: [], n: 0 }; inicio = 0; if (op.qualidade === 'auto') cena.qualidade(2);
     cena.fixa = true; cena.tamanho(1920, 1080, 1); $('cartao').style.display = 'block'; $('cartao').textContent = 'Medindo…'; tempo += 0.01;
   }
   function medir(bruto, dt) {
@@ -194,14 +223,25 @@ function principal() {
   }
 
   // ---------- menus ----------
-  const NIVEL_TXT = { junior: 'Reage devagar e erra a mira.', pleno: 'Lembra do que você repete.', senior: 'Pune cada erro.' };
-  $('niveis').innerHTML = Object.entries(IA.niveis).map(([k, v], i) => `<button data-n="${k}" style="--im:var(--nivel${i})" ${k === op.nivel ? 'data-foco' : ''}><i></i><div><span class="forca" aria-hidden="true">${[0, 1, 2].map((q) => `<u class="${q <= i ? 'on' : ''}"></u>`).join('')}</span><b>${v.nome}</b><small>${NIVEL_TXT[k]}</small></div></button>`).join('');
-  $('niveis').onclick = (ev) => { const n = ev.target.closest('[data-n]')?.dataset.n; if (!n) return; acordar(); op.nivel = nivel = n; guardar(); telaCheia(); if (op.aula) comecar(n); else mostrar('tutorial'); };
+  for (const [n, b] of Object.entries(globalThis.__quadros || {})) if (n === 'close-e' || n === 'close-f' || n === 'raio') document.documentElement.style.setProperty('--q-' + n, `url(${URL.createObjectURL(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: 'image/webp' }))})`);
+  const NIVEL_TXT = { e: { junior: 'Reage devagar e erra a mira.', pleno: 'Lembra do que você repete.', senior: 'Pune cada erro.' }, f: { junior: 'Hesita e esquece a guarda.', pleno: 'Percebe o que você repete.', senior: 'Salta o raio e cai em cima de você.' } };
+  // primeiro o lado, depois o que o menu pediu: lutar, tutorial ou treino
+  const LADO_TXT = { e: ['Desenha a solução', 'Rápido e de perto. Faz paredes, rampas e degraus com o marcador.'], f: ['Já abriu o laptop', 'Forte de longe. Atira, empilha janelas e solta um raio gigante.'] };
+  $('lados').innerHTML = ['e', 'f'].map((q) => `<button data-l="${q}" class="l-${q}" style="--im:var(--q-close-${q})"><i></i><div><b>${NOME[q]}</b><small><strong>${LADO_TXT[q][0]}.</strong> ${LADO_TXT[q][1]}</small></div></button>`).join('');
+  function pedirLado(d) { depois = d; for (const b of $('lados').querySelectorAll('[data-l]')) b.toggleAttribute('data-foco', b.dataset.l === op.lado); mostrar('lado'); }
+  $('lados').onclick = (ev) => { const q = ev.target.closest('[data-l]')?.dataset.l; if (!q) return; acordar(); tocar({ tipo: 'clique' }); op.lado = q; guardar(); if (depois === 'treino') { telaCheia(); comecar('pleno', 5, 'treino'); } else if (depois === 'aula') pedirAula(); else pedirNivel(); };
+  function pedirNivel() {
+    const q = op.lado, X = (q === 'e' ? IA : IA_E).niveis; $('tnivel').textContent = `Qual ${NOME[OUTRO[q]]} você aguenta?`; $('niveis').className = 'cartas de-' + OUTRO[q];
+    $('niveis').innerHTML = Object.keys(X).map((k, i) => `<button data-n="${k}" class="n${i}" style="--im:var(--nivel${i})" ${k === op.nivel ? 'data-foco' : ''}><i></i><div><span class="forca" aria-hidden="true">${[0, 1, 2].map((u) => `<u class="${u <= i ? 'on' : ''}"></u>`).join('')}</span><b>${X[k].nome}</b><small>${NIVEL_TXT[q][k]}</small></div></button>`).join(''); mostrar('adversario');
+  }
+  const PASSOS = { e: ['Desenhar uma parede', 'Correr e saltar por cima', 'Segurar um golpe', 'Atacar quando o laptop trava'], f: ['Atirar de longe', 'Fechar o caminho com janelas', 'Empurrar quem se defende', 'Soltar o raio gigante'] };
+  function pedirAula() { $('tutorial').classList.toggle('de-f', op.lado === 'f'); $('passos4').innerHTML = PASSOS[op.lado].map((t) => `<li>${t}</li>`).join(''); $('taula').textContent = `Aprenda a lutar de ${NOME[op.lado]}`; mostrar('tutorial'); }
+  $('niveis').onclick = (ev) => { const n = ev.target.closest('[data-n]')?.dataset.n; if (!n) return; acordar(); op.nivel = nivel = n; guardar(); telaCheia(); if (op[AULA[op.lado]]) comecar(n); else pedirAula(); };
   // no celular, a luta ocupa a tela toda e deita o aparelho, quando o navegador deixa
   function telaCheia() { if (!ent.usaToque || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); }
   const ACAO = {
-    treino: () => { acordar(); comecar('pleno', 5, 'treino'); }, aula: () => { acordar(); mostrar('tutorial'); }, aulaJa: () => { acordar(); telaCheia(); comecarAula(); }, semAula: () => { acordar(); op.aula = true; guardar(); telaCheia(); comecar(op.nivel || 'junior'); }, lutar: () => { acordar(); if (modo === 'fim') casa(); mostrar('adversario'); }, inicio: () => mostrar('menu'), medir: () => iniciarMedida(),
-    opcoes: () => { voltarPara = telaAberta; pintarOpcoes(); mostrar('opcoes'); }, comandos: () => { voltarPara = telaAberta; pintarComandos(); mostrar('comandos'); }, voltar: () => { trocando = null; mostrar(voltarPara); },
+    treino: () => { acordar(); pedirLado('treino'); }, aula: () => { acordar(); pedirLado('aula'); }, aulaJa: () => { acordar(); telaCheia(); comecarAula(); }, semAula: () => { acordar(); op[AULA[op.lado]] = true; guardar(); telaCheia(); comecar(op.nivel || 'junior'); }, lutar: () => { acordar(); if (modo === 'fim') casa(); pedirLado('lutar'); }, nivel: () => { acordar(); if (modo === 'fim') casa(); depois = 'lutar'; pedirNivel(); }, voltarLado: () => pedirLado(depois), inicio: () => mostrar('menu'), medir: () => iniciarMedida(),
+    opcoes: () => { voltarPara = telaAberta; pintarOpcoes(); mostrar('opcoes'); }, comandos: () => { voltarPara = telaAberta; pintarComandos(modo === 'luta' ? lado : op.lado); mostrar('comandos'); }, cmdE: () => pintarComandos('e'), cmdF: () => pintarComandos('f'), voltar: () => { trocando = null; mostrar(voltarPara); },
     continuar: () => pausar(false), casa, revanche: () => (tipo === 'aula' ? comecarAula() : comecar(nivel, undefined, tipo)), pular: () => fimAula(), pausa: () => pausar(true),
     compartilhar: async () => { const b = $('comp'); if (navigator.share && ent.usaToque) { try { await navigator.share({ title: 'eximia FIGHT', text: textoFim }); return; } catch (e) { if (e.name === 'AbortError') return; } } copiar(textoFim, b); },
     padrao: () => { ent.padrao(); pintarOpcoes(); }, tela: () => { const d = document; if (d.fullscreenElement) d.exitFullscreen?.(); else d.documentElement.requestFullscreen?.().catch(() => {}); },
@@ -214,17 +254,24 @@ function principal() {
   }
   $('opcoes').addEventListener('input', (ev) => { const i = ev.target, k = i.dataset.op; if (!k) return; op[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; guardar(); acordar(); aplicarOpcoes(); if (k === 'volume') tocar({ tipo: 'defende' }); });
   $('teclas').onclick = (ev) => { const b = ev.target.closest('[data-tecla]'); if (b) { trocando = b.dataset.tecla; $('erroTecla').textContent = ''; pintarOpcoes(); $('teclas').querySelector(`[data-tecla="${trocando}"]`).focus(); } };
-  function grupos() {
-    const k = icone; return [
-      { t: 'Mover', c: '#8fb0ff', l: [['Andar', `${k('esq')} ${k('dir')}`], ['Correr', ent.usaToque ? 'Direcional até a borda' : `${k('dir')} ${k('dir')} ou ${k('correr')}+${k('dir')}`], ['Saltar', k('cima')], ['Agachar', k('baixo')], ['Rolar', `${k('defender')}+${k('dir')}`]] },
+  function grupos(q) {
+    const k = (a) => icone(a, q), T = ent.usaToque; if (q === 'f') return [
+      { t: 'Mover', c: '#8fb0ff', l: [['Andar', `${k('esq')} ${k('dir')}`], ['Saltar', k('cima')], ['Agachar', k('baixo')]] },
+      { t: 'De longe', c: '#5deef7', l: [['Projétil', k('desenhar')], ['Janelas', `${k('baixo')}+${k('desenhar')} fecha o caminho`], ['Raio gigante', `${k('tela')} e o laptop trava depois`]] },
+      { t: 'De perto', c: '#ff9d1c', l: [['Tampada', `${k('riscar')} rápida`], ['Empurrão', `${k('marcar')} ignora a defesa`], ['Chute', `${k('chutar')} afasta`]] },
+      { t: 'Laptop', c: '#ffce56', l: [['Defender', `Segure ${k('defender')}`], ['Esfriar', 'Pare de atacar e de defender'], ['Travou', 'Ande e salte até ele voltar']] },
+    ];
+    return [
+      { t: 'Mover', c: '#8fb0ff', l: [['Andar', `${k('esq')} ${k('dir')}`], ['Correr', T ? 'Direcional até a borda' : `${k('dir')} ${k('dir')} ou ${k('correr')}+${k('dir')}`], ['Saltar', k('cima')], ['Agachar', k('baixo')], ['Rolar', `${k('defender')}+${k('dir')}`]] },
       { t: 'Atacar', c: '#ff9d1c', l: [['Riscar', `${k('riscar')} até 3 vezes`], ['Marcar', `${k('marcar')} forte e lento`], ['Kickoff', `${k('chutar')} chute que afasta`], ['Rasteira', `${k('baixo')}+${k('chutar')} derruba`], ['Voadora', `${k('chutar')} no ar`], ['Ponto Final', `${k('marcar')} no ar`]] },
       { t: 'Desenhar', c: '#ffce56', l: [['Parede', k('desenhar')], ['Rampa', `${k('dir')}+${k('desenhar')}`], ['Degraus', `${k('baixo')}+${k('desenhar')} até 3 vezes`], ['Descer da rampa', k('baixo')]] },
       { t: 'Defender', c: '#35e0ef', l: [['Defender', `Segure ${k('defender')}`], ['Contra-atacar', `${k('riscar')} logo depois de defender`], ['Faísca', `${k('defender')} no choque`]] },
     ];
   }
-  function pintarComandos() {
-    $('ncont').innerHTML = `Controle: direcional anda, <b>${botaoDe('riscar')}</b> risca, <b>${botaoDe('marcar')}</b> marca, <b>${botaoDe('chutar')}</b> chuta, <b>${botaoDe('desenhar')}</b> desenha, <b>${botaoDe('cima')}</b> salta, <b>${botaoDe('defender')}</b> defende, <b>${botaoDe('correr')}</b> corre.`;
-    $('lcmd').innerHTML = grupos().map((g) => `<section style="--k:${g.c}"><h3>${g.t}</h3>${g.l.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</section>`).join('');
+  function pintarComandos(q) {
+    const b = (a) => `<b>${botaoDe(a)}</b>`; $('ncont').innerHTML = q === 'f' ? `Controle: direcional anda, ${b('desenhar')} atira, ${b('tela')} solta o raio, ${b('riscar')} dá a tampada, ${b('marcar')} empurra, ${b('chutar')} chuta, ${b('cima')} salta, ${b('defender')} defende.` : `Controle: direcional anda, ${b('riscar')} risca, ${b('marcar')} marca, ${b('chutar')} chuta, ${b('desenhar')} desenha, ${b('cima')} salta, ${b('defender')} defende, ${b('correr')} corre.`;
+    $('abaE').setAttribute('aria-pressed', q === 'e'); $('abaF').setAttribute('aria-pressed', q === 'f');
+    $('lcmd').innerHTML = grupos(q).map((g) => `<section style="--k:${g.c}"><h3>${g.t}</h3>${g.l.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</section>`).join('');
   }
   $('treino').onclick = (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; treino.f = b.dataset.t; treino.t = 0; for (const x of $('treino').querySelectorAll('[data-t]')) x.setAttribute('aria-pressed', x === b); $('jogo').focus(); };
   // Menus pelo controle: direcional anda entre os botões, A confirma, Start pausa
@@ -241,7 +288,7 @@ function principal() {
     if (modo === 'luta' && !telaAberta && ent.baixa(ev)) { ev.preventDefault(); if (ent.usaToque) { ent.usaToque = false; mostrar(null); } }
     if (telaAberta && /^Arrow/.test(ev.code) && !/^(range|select-one)$/.test(document.activeElement?.type)) { const l = [...$(telaAberta).querySelectorAll('button,input,select')].filter((x) => x.offsetParent), i = l.indexOf(document.activeElement), pra = ev.code === 'ArrowDown' || ev.code === 'ArrowRight'; ev.preventDefault(); l[i < 0 ? 0 : (i + (pra ? 1 : -1) + l.length) % l.length]?.focus(); tocar({ tipo: 'foco' }); return; }
     if (ev.repeat && ev.code !== 'Period') return;
-    if (ev.code === 'Escape') { if (medida) { fecharMedida(); casa(); } else if (telaAberta === 'opcoes' || telaAberta === 'comandos') ACAO.voltar(); else if (telaAberta === 'adversario' || telaAberta === 'tutorial') mostrar('menu'); else if (modo === 'luta') pausar(!pausado); }
+    if (ev.code === 'Escape') { if (medida) { fecharMedida(); casa(); } else if (telaAberta === 'opcoes' || telaAberta === 'comandos') ACAO.voltar(); else if (telaAberta === 'adversario' || telaAberta === 'tutorial') pedirLado(depois); else if (telaAberta === 'lado') mostrar('menu'); else if (modo === 'luta') pausar(!pausado); }
     if (ev.code === 'KeyM') { op.som = !op.som; guardar(); volumes(); if (modo === 'luta') avisar(op.som ? 'Som ligado' : 'Som desligado', 700); }
     if (ev.code === 'KeyH' && modo === 'luta') { cena.mostrarCaixas = !cena.mostrarCaixas; $('dbg').style.display = cena.mostrarCaixas ? 'block' : 'none'; }
     if (ev.code === 'Period' && pausado) { $('pausa').style.display = 'none'; tick(); }
@@ -258,11 +305,11 @@ function principal() {
 
   let acumR = 0; cena.cine.som = tocar; cena.somPasso = tocar;
   window.fight = {
-    comecar: (n, s, t) => { window.__agente = true; window.__parado = true; comecar(n, s, t); inicio = 0; $('msg').style.display = 'none'; cena.st.texto = false; cena.palco.ut.texto.value = 0; return luta.resumo(); },
+    comecar: (n, s, t, q = 'e') => { window.__agente = true; window.__parado = true; comecar(n, s, t, q); inicio = 0; $('msg').style.display = 'none'; cena.st.texto = false; cena.palco.ut.texto.value = 0; return luta.resumo(); },
     avancar(n, cE = {}, cF) { const evs = []; for (let i = 0; i < n && modo === 'luta'; i++) { ant = foto(); evs.push(...luta.passo({ ...vazio(), ...cE }, cF ? { ...vazio(), ...cF } : ia.comando(luta))); for (const k of luta.eventos) { cena.evento(k, luta); if (k.tipo === 'fimRound') terminou(k); } cena.passo(luta); tempo += 1 / 60; cena.cine.passo(1 / 60, cena.modoCam === 'luta' && tipo !== 'aula'); cena.seco = i < n - 1; pintar(1); cena.seco = false; } hud(true); return { ...luta.resumo(), eventos: evs }; },
     correr(ms) { for (let t = 0; t < ms; t += PASSO) { cena.cine.passo(1 / 60, cena.modoCam === 'luta' && tipo !== 'aula'); acumR += cena.cine.ritmo; if (acumR >= 1) { acumR -= 1; tick(); } tempo += 1 / 60; vencerTextos(); if (modo !== 'luta') break; cena.seco = true; pintar(1); cena.seco = false; } if (modo === 'luta') { hud(true); dicaAula(); pintar(1); } return modo; },
-    estado: () => luta.resumo(), luta: () => luta, aula: () => aula, entradas: ent, soltar: () => { window.__parado = false; }, gravacao: () => ({ semente, nivel, passos: grava }), pintar: () => pintar(1), cena, op,
-    filmar: (p, n, s) => { comecar(n, s); robo = new Robo(p, s); },
+    estado: () => luta.resumo(), luta: () => luta, aula: () => aula, entradas: ent, soltar: () => { window.__parado = false; }, gravacao: () => ({ semente, nivel, lado, passos: grava }), pintar: () => pintar(1), cena, op,
+    filmar: (p, n, s) => { comecar(n, s, 'duelo', 'e'); robo = new Robo(p, s); },
     usarRobo: (p, s = 1) => { robo = p ? new Robo(p, s) : null; }, modo: () => ({ modo, tipo, telaAberta, inicio }),
   };
 }

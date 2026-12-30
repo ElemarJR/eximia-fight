@@ -5,13 +5,13 @@ import { op, guardar } from './opcoes.js';
 export const ACOES = [
   ['esq', 'Andar para a esquerda', ['KeyA', 'ArrowLeft']], ['dir', 'Andar para a direita', ['KeyD', 'ArrowRight']],
   ['cima', 'Saltar', ['KeyW', 'ArrowUp']], ['baixo', 'Agachar', ['KeyS', 'ArrowDown']], ['correr', 'Correr', ['ShiftLeft', 'ShiftRight']],
-  ['riscar', 'Riscar', ['KeyJ']], ['marcar', 'Marcar', ['KeyK']], ['chutar', 'Chutar', ['KeyU', 'KeyI']], ['desenhar', 'Desenhar', ['KeyL']], ['defender', 'Defender', ['Space']],
+  ['riscar', 'Riscar / Tampada', ['KeyJ']], ['marcar', 'Marcar / Empurrão', ['KeyK']], ['chutar', 'Chutar', ['KeyU', 'KeyI']], ['desenhar', 'Desenhar / Projétil', ['KeyL']], ['tela', 'Raio gigante', ['KeyO']], ['defender', 'Defender', ['Space']],
 ];
 const NOMES = { Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: '⌫' };
 export const nomeTecla = (c) => NOMES[c] || c.replace(/^Key|^Digit/, '').replace('Numpad', 'Num ');
 export const teclaDe = (acao) => nomeTecla(op.teclas[acao] || ACOES.find((a) => a[0] === acao)[2][0]);
 // botões do controle, no padrão dos navegadores. 9 é Start e fica fixo na pausa
-const BOTOES = { cima: 0, desenhar: 1, riscar: 2, marcar: 3, chutar: 4, defender: 5, correr: 7 };
+const BOTOES = { cima: 0, desenhar: 1, riscar: 2, marcar: 3, chutar: 4, defender: 5, tela: 6, correr: 7 };
 const NOME_BOTAO = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Voltar', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
 export const botaoDe = (a) => { const b = op.botoes[a] ?? BOTOES[a]; return b === undefined ? '' : NOME_BOTAO[b] || 'Botão ' + b; };
 const RESERVADAS = new Set(['Escape', 'KeyM', 'KeyH', 'Period']);
