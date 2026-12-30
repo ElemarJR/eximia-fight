@@ -67,11 +67,11 @@ export function cara(l, luta, Q) {
 }
 // o quanto cada traço do Fernandinho cresce ou diminui no palco, para a cara ser lida de longe
 // Q216 e Q315: o rosto se contrai, o sorriso fica estreito e a testa desce.
-const DESAFIO = { mouthSmile: .76, mouthUpperUp: .34, mouthLowerDown: .18,
-  eyeSquint: .46, browDown: 1.36, browOuterUp: .19 };
+const DESAFIO = { mouthSmile: .87, mouthUpperUp: .42, mouthLowerDown: .23,
+  eyeSquint: .12, eyeWide: .14, browDown: .92, browOuterUp: .19 };
 const GANHO = { eyeSquint: 0.3, eyeWide: 2.1, browDown: 0.62, browInnerUp: 1.5, browOuterUp: 0.9 };
-const JANELAS_FIGHT = { ...DESAFIO, browDown:.54, browInnerUp:.14, browOuterUp:0,
-  mouthSmile:.74, mouthUpperUp:.03, mouthLowerDown:.02, eyeSquint:.48 };
+const JANELAS_FIGHT = { ...DESAFIO, browDown:.82, browInnerUp:.12, browOuterUp:0,
+  mouthSmile:.77, eyeWide:0, mouthUpperUp:.03, mouthLowerDown:.02, eyeSquint:.87 };
 const SUSTO_FIGHT = { eyeWide:1, browOuterUp:.65, browInnerUp:.91, jawOpen:.24, mouthFrown:.57 };
 const GANHO_FIGHT = { browDown: .68, eyeSquint: .4 };
 const PARES = /^(.*?)(Left|Right)$/;
@@ -86,7 +86,7 @@ export class Personagem {
     grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && m.name !== 'cabeloFight') { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
     const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
-    this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
+    this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = boneco.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
     this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary) this.faces.push(o); });
     // orientação de repouso de cada osso, em relação à raiz, já com o membro alinhado ao do boneco
     const inv = new T.Matrix4().copy(boneco.raiz.matrixWorld).invert(), Q = (o) => { const m = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = new T.Quaternion(); m.decompose(new T.Vector3(), q, new T.Vector3()); return q; }, V = (o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); this.rep = {};
@@ -95,7 +95,7 @@ export class Personagem {
     this.dedos = { D: [], E: [] }; this.palma = {};
     for (const [s, lado] of [['D', 'right'], ['E', 'left']]) {
       const m = {}; grupo.traverse((o) => { const x = o.isBone && new RegExp('^' + lado + '_?hand_?(index|middle|ring|pinky|thumb)_?(\\d)$').exec(limpo(o.name)); if (x) m[x[1] + x[2]] = o; }); const mao = ossos['mao' + s]; if (!m.middle1 || !m.index1 || !m.pinky1 || !mao) continue;
-      const pm = V(m.middle1), dir = V(m.middle3 || m.middle2).sub(pm).normalize(), lat = V(m.index1).sub(V(m.pinky1)).normalize(), nor = new T.Vector3().crossVectors(dir, lat).normalize(), meio = V(ossos.quadril).sub(pm).setY(0).normalize(); if (nor.dot(meio) < 0) nor.negate();
+      const pm = V(m.middle1), dir = this.fight ? pm.clone().sub(V(mao)).normalize() : V(m.middle3 || m.middle2).sub(pm).normalize(), lat = V(m.index1).sub(V(m.pinky1)).normalize(), nor = new T.Vector3().crossVectors(dir, lat).normalize(), meio = V(ossos.quadril).sub(pm).setY(0).normalize(); if (nor.dot(meio) < 0) nor.negate();
       for (const n in m) { const pol = n.startsWith('thumb'), d = pol ? V(m.thumb3 || m.thumb2).sub(V(m.thumb1)).normalize() : dir, eixo = new T.Vector3().crossVectors(d, nor).normalize(); const qr = Q(m[n]), item = { o: m[n], q: m[n].quaternion.clone(), e: eixo.applyQuaternion(qr.clone().invert()), k: pol ? [0, 0.35, 0.5, 0.4][+n.at(-1)] : [0, 1.25, 1.45, 0.85][+n.at(-1)] }; if (pol) { const f = [0, 0.7, 0.3, 0][+n.at(-1)], gira = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(d, lat.clone().addScaledVector(dir, 0.1).addScaledVector(nor, -0.12).normalize()), f); item.j = qr.clone().invert().multiply(gira).multiply(qr); } this.dedos[s].push(item); } // j: polegar para cima
       const im = new T.Matrix4().multiplyMatrices(inv, mao.matrixWorld).invert(); this.maoRep ||= {}; this.maoRep[s] = { q: Q(mao), dir, nor, off: pm.clone().lerp(V(mao), 0.3).addScaledVector(nor, 0.034).sub(V(mao)) }; this.palma[s] = pm.clone().lerp(V(mao), 0.12).addScaledVector(nor, 0.046).addScaledVector(dir, 0.01).applyMatrix4(im);
       // o marcador passa a ser filho da mão: ponta do lado do indicador, como quem segura uma espada
@@ -152,7 +152,10 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   // Pernas resolvidas do quadril até o pé cravado no chão. O joelho aponta para a frente e o calcanhar levanta quando a perna não alcança
   cravar(corpo, inv) {
     const { b, ossos, rep } = this, V = (o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv), M = b.raiz.matrixWorld, des = {}, A = this.apoio ||= (() => { const r = {}; for (const [s] of [['D'], ['E']]) { const l = this.solo['pe' + s], t = l.find(([o]) => o !== ossos['pe' + s] && /toe/i.test(o.name)); r[s] = { y: l.find(([o]) => o === ossos['pe' + s])[1], dedo: t?.[0], lt: 0.13 }; } return r; })();
-    for (const s of ['D', 'E']) { const p = V(ossos['pe' + s]); p.x -= b.J.quadril.position.x; const w = p.clone(); w.y = 0; w.applyMatrix4(M); des[s] = { X: w.x, Z: w.z, lx: p.x, p }; }
+    for (const s of ['D', 'E']) { const p = V(ossos['pe' + s]);
+      // Na defesa próxima, a passada acompanha o recuo do quadril.
+      if (!this.fight || !['defesa', 'bloqueado'].includes(corpo.o.est)) p.x -= b.J.quadril.position.x;
+      const w = p.clone(); w.y = 0; w.applyMatrix4(M); des[s] = { X: w.x, Z: w.z, lx: p.x, p }; }
     const R = corpo.pes(des, b.raiz.position.x, b.raiz.position.z, b.raiz.rotation.y), qz = new T.Quaternion(), qp = new T.Quaternion(), EZ = this.ez ||= new T.Vector3(0, 0, 1), poe = (o, q) => { this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.s, this.q2, new T.Vector3()); o.quaternion.copy(this.q2.invert().multiply(q)); o.updateMatrixWorld(true); };
     // o pé da frente longe demais faz o corpo baixar um pouco, em vez de esticar a perna
     let baixa = 0; for (const s of ['D', 'E']) { const f = R[s]; if (f.livre || f.h > 0.06) continue; const S = V(ossos['perna' + s]), W = new T.Vector3(f.X, b.raiz.position.y, f.Z).applyMatrix4(inv), C = V(ossos['canela' + s]), lp = (C.distanceTo(S) + V(ossos['pe' + s]).distanceTo(C)) * 0.98, dx = W.x - S.x, dz = W.z - S.z; if (dx > 0) baixa = Math.max(baixa, (S.y - A[s].y - Math.sqrt(Math.max(0.04, lp * lp - dx * dx - dz * dz))) * Math.min(1, dx / 0.12) * (1 - f.h / 0.06)); }
@@ -178,8 +181,8 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   // A testa maior exige espaço para a tampa ao levantar o laptop.
   alcanceLaptop() {
     if (!this.fight || !this.b.atual) return 0;
-    if (this.b.atual.pm > 0.5) return 0.36 * this.b.atual.pm;
-    return 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
+    if (this.b.atual.pm > 0.5) return 0.192 * this.b.atual.pm;
+    return this.b.atual.alcance + 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
   }
   estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); if (k === this.es) return; this.es = k; for (const [o, p] of this.br0) o.position.copy(p).multiplyScalar(1 + k); }
   // a perna do chute também estica, só no auge
@@ -187,6 +190,9 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   // Braços até o laptop: ele manda na posição, os cotovelos se resolvem. Se ficar longe demais, o laptop vem até as mãos
   segurarLaptop(inv) {
     const { b, ossos, rep } = this, a = b.atual, lap = b.J.laptop, V = (o, v = new T.Vector3()) => v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+    // A dimensão transversal também define a posição de contato de cada palma.
+    const tamanho = this.fight ? 1.40 : 1;
+    if (this.fight) lap.scale.set(1.58, 1.56, tamanho);
     lap.updateMatrixWorld(true); const M = new T.Matrix4().multiplyMatrices(inv, lap.matrixWorld), pos = new T.Vector3(), qL = new T.Quaternion(); M.decompose(pos, qL, new T.Vector3());
     // o tronco do modelo não está exatamente onde está o do boneco
     pos.add(V(ossos.quadril)).sub(V(b.J.quadril));
@@ -203,8 +209,12 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       if (s === 'D' && a.so > 0.5) { (this.punho ||= {}).D = 1; continue; } const vira = Math.cos(a.lr * Math.PI / 180) < -0.2 ? -1 : 1, m = this.maoRep[s], dig = s === 'D' ? a.tc : 0, por = Math.max(a.pm, dig), S = V(ossos['braco' + s]), l1 = V(ossos['ante' + s]).distanceTo(S), l2 = V(ossos['mao' + s]).distanceTo(V(ossos['ante' + s]));
       // por baixo: dedos sob a base, polegar em cima. Por cima: palma no teclado ou na tampa
       const dir = X.clone().multiplyScalar((por > 0.5 ? 0.95 : 0.62) * vira).addScaledVector(Z, (por > 0.5 ? -0.3 : -0.78) * z * vira).normalize(), nor = Y.clone().multiplyScalar(por > 0.5 ? -1 : 1); nor.addScaledVector(dir, -nor.dot(dir)).normalize();
+      if (this.fight && a.pm > 0.5) {
+        dir.addScaledVector(Y, -.28).normalize();
+        nor.addScaledVector(dir, -nor.dot(dir)).normalize();
+      }
       const base = (d, n) => new T.Matrix4().makeBasis(d, n, new T.Vector3().crossVectors(d, n)), R = new T.Quaternion().setFromRotationMatrix(base(dir, nor).multiply(base(m.dir, m.nor.clone().addScaledVector(m.dir, -m.nor.dot(m.dir)).normalize()).transpose()));
-      const p = new T.Vector3(a.gx, -0.014, z * 0.225 * vira); if (a.pm > 0.5) p.set(a.gx, this.fight ? .022 : .036, z * .13); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
+      const p = new T.Vector3(a.gx, this.fight ? -.027 : -.014, z * (this.fight ? .256 : .225) * vira * tamanho); if (a.pm > 0.5) p.set(a.gx, this.fight ? .061 : .036, z * (this.fight ? .117 : .13)); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
       // a troca de pegada é gradual: guarda o ponto e o giro em relação ao laptop
       const g = (this.pega ||= {})[s], rel = qL.clone().invert().multiply(R); if (g && !this.seco) { g.p.lerp(p, 0.35); g.q.slerp(rel, 0.35); } else this.pega[s] = { p: p.clone(), q: rel.clone() };
       p.copy(this.pega[s].p); R.copy(qL).multiply(this.pega[s].q); if (dig > 0.5) p.add(this.s.set(a.du, a.dv, a.dw));
@@ -216,13 +226,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     for (const [s, z] of [['D', 1], ['E', -1]]) {
       const h = H[s]; if (!h) continue; const W = pos.clone().add(h.alvo), d = W.clone().sub(h.S), L = Math.max(Math.abs(h.l1 - h.l2) + 0.01, Math.min(d.length(), h.l1 + h.l2 - 0.001)); d.normalize();
       // cotovelo para baixo e para fora; com os braços no alto, mais para fora
-      const alto = Math.max(0, Math.min(1, d.y * 1.4)), c = new T.Vector3(-0.25 + alto * 0.6, -1 + alto * 0.75, z * (0.55 + alto * 0.6)); c.addScaledVector(d, -c.dot(d)).normalize();
+      const alto = Math.max(0, Math.min(1, d.y * 1.4)), c = new T.Vector3(-0.25 + alto * 0.6, -1 + alto * 0.75, z * (0.55 + alto * 0.6)); if (this.fight && a.alcance > 0.2) c.set(-.20, -1, z * (a.tombar > 0 ? 2.35 : .33));
+      c.addScaledVector(d, -c.dot(d)).normalize();
       const x = (L * L + h.l1 * h.l1 - h.l2 * h.l2) / (2 * L), y = Math.sqrt(Math.max(0, h.l1 * h.l1 - x * x)), C = h.S.clone().addScaledVector(d, x).addScaledVector(c, y), eixo = new T.Vector3().crossVectors(c, d).normalize();
       const osso = (k, dirO, torce) => { const by = dirO.clone().negate(), bz = eixo.clone(), bx = new T.Vector3().crossVectors(by, bz).normalize(); qz.setFromRotationMatrix(new T.Matrix4().makeBasis(bx, by, bz)); if (torce) qz.premultiply(new T.Quaternion().setFromAxisAngle(dirO, torce)); poe(ossos[k], qz.multiply(rep[k].al).multiply(rep[k].q)); };
       const dA = C.clone().sub(h.S).normalize(), dB = W.clone().sub(C).normalize(); osso('braco' + s, dA, 0);
       // metade do giro do punho fica no antebraço, para a pele não torcer num ponto só
       const q0 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(dB.clone().negate(), eixo).normalize(), dB.clone().negate(), eixo)).multiply(rep['ante' + s].al), rel = h.R.clone().multiply(q0.invert()), w = 2 * Math.atan2(rel.x * dB.x + rel.y * dB.y + rel.z * dB.z, rel.w), tv = Math.atan2(Math.sin(w), Math.cos(w)), G0 = this.gira ||= {}, g0 = this.seco || G0[s] === undefined ? tv : G0[s]; let ta = tv + 2 * Math.PI * Math.round((g0 - tv) / (2 * Math.PI)); if (Math.abs(ta) > 4) ta = tv; const tw = G0[s] = g0 + (ta - g0) * (this.seco ? 1 : 0.4); osso('ante' + s, dB, tw * 0.55);
-      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.16 : 0.06) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
+      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.395 : 0.06) : this.fight ? (a.lt < -60 ? -.16 : -.29) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
     }
   }
   // Cabelo que arrepia com o dano: as mechas se juntam em pontas e apontam para fora

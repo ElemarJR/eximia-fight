@@ -74,7 +74,12 @@ window.gravar = async (quem, url) => {
     ossos.forEach((o,i) => {
       if (o === hips) return;
       const ps = posicoes[i];
-      if (ps.every(v => v.distanceToSquared(ps[0]) < 1e-10)) return;
+      if (ps.every(v => v.distanceToSquared(ps[0]) < 1e-10)) {
+        // Um ciclo inteiro pode manter o braço estendido, inclusive no primeiro quadro.
+        if (p.fight && p.br0?.some(([osso, repouso]) => osso === o && ps[0].distanceToSquared(repouso) > 1e-10))
+          M.posicoes[orig[o.name] || o.name] = [ps[0].toArray().map(x => r(x,6))];
+        return;
+      }
       ps.push(ps[0].clone());
       if (!f.ciclo) for (let j=1; j<10; j++) {
         const u = j/10;

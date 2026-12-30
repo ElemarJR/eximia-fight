@@ -48,10 +48,13 @@ for (const mesh of R.listMeshes())
             const rgb = p.getAttribute('COLOR_0').getArray();
             // As duas arcadas quase se tocam em repouso, mas se separam na animação.
             const lock = new Uint8Array(pos.length / 3);
+            // Referencial do gerador do retrato. Compatível com os GLBs anteriores.
+            const { topo, unidade } = p.getExtras().retrato || { topo: 1.935, unidade: .00437 };
             for (let i = 0; i < lock.length; i++) {
               const [x, y, z] = pos.subarray(i * 3, i * 3 + 3);
-              const boca = Math.abs(x) < 0.144 && y > 1.275 && y < 1.299 && z > 0.19;
-              const iris = Math.abs(Math.abs(x) - 0.101) < 0.029 && Math.abs(y - 1.488) < 0.023 && z > 0.245;
+              const u = Math.abs(x) / unidade, v = (topo - y) / unidade, w = z / unidade;
+              const boca = u < 34 && v > 143 && v < 153 && w > 41;
+              const iris = Math.abs(u - 25) < 9 && Math.abs(v - 101) < 7 && w > 55;
               if (boca || iris) lock[i] = 1;
             }
             return MeshoptSimplifier.simplifyWithAttributes(
