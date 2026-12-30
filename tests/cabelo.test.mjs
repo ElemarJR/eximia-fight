@@ -23,3 +23,26 @@ test('O modelo sem o alvo arrepio ainda usa os cachos do jogo', () => {
   });
   assert.deepEqual(chamadas, ['arrepiar', 'cachos']);
 });
+
+test('O choque da ficha fecha os olhos do Fernandinho Fight apenas na fase final do nocaute', () => {
+  const face = {
+    morphTargetDictionary: { eyeBlinkLeft: 0, eyeBlinkRight: 1, eyeSquintLeft: 2, mouthSmileLeft: 3 },
+    morphTargetInfluences: [0, 0, 0, 0],
+  };
+  const personagem = Object.create(Personagem.prototype);
+  personagem.fight = true;
+  personagem.faces = [face];
+  const fimRound = { vencedor: 'e', motivo: 'nocaute', t: 44 };
+  const aplicar = () => personagem.rosto({ id: 'f', est: 'caido' }, { fimRound }, 0, null, 1);
+  aplicar();
+  assert.ok(face.morphTargetInfluences[0] < .9);
+  fimRound.t++;
+  aplicar();
+  const [esquerdo, direito, contracao, sorriso] = face.morphTargetInfluences;
+  assert.ok(esquerdo > .95 && direito > .95);
+  assert.equal(contracao, 0);
+  assert.ok(sorriso > .9);
+  personagem.fight = false;
+  aplicar();
+  assert.ok(Math.abs(face.morphTargetInfluences[0] - .28) < 1e-6);
+});

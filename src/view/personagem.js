@@ -73,6 +73,12 @@ const GANHO = { eyeSquint: 0.3, eyeWide: 2.1, browDown: 0.62, browInnerUp: 1.5, 
 const JANELAS_FIGHT = { ...DESAFIO, browDown:1.48, browInnerUp:.015, browOuterUp:0,
   mouthSmile:.806, eyeWide:0, mouthUpperUp:.044, mouthLowerDown:.025, eyeSquint:.72 };
 const SUSTO_FIGHT = { eyeWide:1, browOuterUp:.65, browInnerUp:.91, jawOpen:.24, mouthFrown:.57 };
+// Mesma pose de choque do visualizador Fight. Fechar as pálpebras
+// sem somar a contração de eyeSquint da gargalhada original.
+const CHOQUE_FIGHT = {
+  eyeBlink: .958, jawOpen: 1.054, mouthSmile: .93, mouthUpperUp: .64,
+  mouthLowerDown: .11, browOuterUp: .53, browInnerUp: .65,
+};
 const GANHO_FIGHT = { browDown: .68, eyeSquint: .4 };
 const PARES = /^(.*?)(Left|Right)$/;
 export class Personagem {
@@ -349,7 +355,8 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     const desafio = this.fight && !Q && !fixa && !luta.fimRound &&
       (base === CARA.gana || ['abas','defesa','bloqueado'].includes(l.est));
     const alvo = desafio ? (l.est === 'abas' ? JANELAS_FIGHT : DESAFIO)
-      : this.fight && base === CARA.susto ? SUSTO_FIGHT : base;
+      : this.fight && base === CARA.susto ? SUSTO_FIGHT
+      : this.fight && base === CARA.gargalha ? CHOQUE_FIGHT : base;
     const pisca = !Q && (alvo === CARA.briga || alvo === CARA.gana || desafio) && (tempo * 0.31 + (l.id === 'e' ? 0 : 0.4)) % 1 < 0.035 ? 1 : 0;
     for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], x = PARES.exec(n), c = x ? x[1] : n, v = c === 'eyeBlink' ? Math.max(alvo.eyeBlink || 0, pisca) : (alvo[c] || 0) * (this.fight ? GANHO_FIGHT[c] ?? 1 : l.id === 'f' ? GANHO[c] ?? 1 : 1); f.morphTargetInfluences[i] += (v - f.morphTargetInfluences[i]) * (c === 'eyeBlink' ? Math.max(k, 0.55) : k); if (c === 'eyeBlink' && f.name === 'cabeca') { const p = Math.min(1, Math.max(0, (f.morphTargetInfluences[i] - 0.25) / 0.55)); this.uPisca.value = p * p * (3 - 2 * p); } }
   }
