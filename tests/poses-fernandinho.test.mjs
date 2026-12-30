@@ -19,7 +19,10 @@ test('Q216 e Q315 preservam as poses do Original e usam ajustes distintos em Fig
   assert.equal(apoio.pm, 1);
   assert.ok(Math.abs(apoio.tr + apoio.cab) < 5);
   const defesa = quadro('defesa', true);
-  assert.ok(Math.abs(defesa.la + 38) < 3);
+  // Na ficha de combate, o notebook fechado acompanha a diagonal de 46°.
+  assert.ok(Math.abs(defesa.la + 46) < 3);
+  assert.ok(defesa.lt <= -60);
+  assert.ok(Math.abs(defesa.tr + defesa.cab) < 7);
   assert.ok(defesa.px === 0);
   assert.ok(quadro('defesa', true, -1, 1.2).px < 0);
 });
@@ -40,5 +43,18 @@ test('Carregar conserva o alcance dos dois braços na animação exportada', () 
     const pontos = clipe.posicoes['mixamorig:' + lado + osso];
     assert.ok(pontos && (pontos.length === 1 || pontos.length === clipe.quadros));
     assert.ok(pontos.every(p => p.length === 3 && p.every(Number.isFinite)));
+  }
+});
+
+test('Defender e Carregar mantêm a extensão da perna de apoio na exportação', () => {
+  const path = new URL('../personagens/fernandinho-3d/modelo/fight/montagem/luta.json', import.meta.url);
+  const { movimentos } = JSON.parse(readFileSync(path, 'utf8'));
+  for (const nome of ['Defender', 'Carregar']) {
+    const clipe = movimentos[nome];
+    for (const osso of ['LeftLeg', 'LeftFoot']) {
+      const pontos = clipe.posicoes['mixamorig:' + osso];
+      assert.equal(pontos.length, nome === 'Carregar' ? 1 : clipe.quadros);
+      assert.ok(pontos.every(p => p.length === 3 && p.every(Number.isFinite)));
+    }
   }
 });

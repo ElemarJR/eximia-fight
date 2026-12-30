@@ -96,14 +96,20 @@ export class Personagem {
     for (const [s, lado] of [['D', 'right'], ['E', 'left']]) {
       const m = {}; grupo.traverse((o) => { const x = o.isBone && new RegExp('^' + lado + '_?hand_?(index|middle|ring|pinky|thumb)_?(\\d)$').exec(limpo(o.name)); if (x) m[x[1] + x[2]] = o; }); const mao = ossos['mao' + s]; if (!m.middle1 || !m.index1 || !m.pinky1 || !mao) continue;
       const pm = V(m.middle1), dir = this.fight ? pm.clone().sub(V(mao)).normalize() : V(m.middle3 || m.middle2).sub(pm).normalize(), lat = V(m.index1).sub(V(m.pinky1)).normalize(), nor = new T.Vector3().crossVectors(dir, lat).normalize(), meio = V(ossos.quadril).sub(pm).setY(0).normalize(); if (nor.dot(meio) < 0) nor.negate();
-      for (const n in m) { const pol = n.startsWith('thumb'), d = pol ? V(m.thumb3 || m.thumb2).sub(V(m.thumb1)).normalize() : dir, eixo = new T.Vector3().crossVectors(d, nor).normalize(); const qr = Q(m[n]), item = { o: m[n], q: m[n].quaternion.clone(), e: eixo.applyQuaternion(qr.clone().invert()), k: pol ? [0, 0.35, 0.5, 0.4][+n.at(-1)] : [0, 1.25, 1.45, 0.85][+n.at(-1)] }; if (pol) { const f = [0, 0.7, 0.3, 0][+n.at(-1)], gira = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(d, lat.clone().addScaledVector(dir, 0.1).addScaledVector(nor, -0.12).normalize()), f); item.j = qr.clone().invert().multiply(gira).multiply(qr); } this.dedos[s].push(item); } // j: polegar para cima
+      for (const n in m) { const pol = n.startsWith('thumb'), d = pol ? V(m.thumb3 || m.thumb2).sub(V(m.thumb1)).normalize() : dir, eixo = new T.Vector3().crossVectors(d, nor).normalize(); const qr = Q(m[n]), item = { o: m[n], q: m[n].quaternion.clone(), e: eixo.applyQuaternion(qr.clone().invert()), k: pol ? [0, 0.35, 0.5, 0.4][+n.at(-1)] : [0, 1.25, 1.45, 0.85][+n.at(-1)] }; if (pol) { const f = [0, 0.7, 0.3, 0][+n.at(-1)], gira = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(d, lat.clone().addScaledVector(dir, 0.1).addScaledVector(nor, -0.12).normalize()), f); item.j = qr.clone().invert().multiply(gira).multiply(qr); } if (this.fight && n.endsWith('1') && !pol) {
+        // Afastar os dedos no plano da tampa, usando o eixo local de cada falange.
+        const giro = { index1: .22, middle1: .06, ring1: -.10, pinky1: -.25 }[n];
+        item.abre = new T.Vector3().crossVectors(dir, lat).normalize().applyQuaternion(qr.clone().invert());
+        item.giro = giro;
+      }
+      this.dedos[s].push(item); } // j: polegar para cima
       const im = new T.Matrix4().multiplyMatrices(inv, mao.matrixWorld).invert(); this.maoRep ||= {}; this.maoRep[s] = { q: Q(mao), dir, nor, off: pm.clone().lerp(V(mao), 0.3).addScaledVector(nor, 0.034).sub(V(mao)) }; this.palma[s] = pm.clone().lerp(V(mao), 0.12).addScaledVector(nor, 0.046).addScaledVector(dir, 0.01).applyMatrix4(im);
       // o marcador passa a ser filho da mão: ponta do lado do indicador, como quem segura uma espada
       if (s === 'D' && boneco.J.marcador) { const p = boneco.J.marcador, e = new T.Vector3(); mao.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), e); mao.add(p); p.position.copy(this.palma[s]); p.quaternion.copy(Q(mao).invert()).multiply(new T.Quaternion().setFromUnitVectors(BAIXO, lat)); p.scale.setScalar(p.scale.x / e.x); this.preso = p; }
     }
     if (boneco.J.laptop) { this.arrepiar(); this.cachos(); }
     this.solo = {}; for (const k of ['peD', 'peE']) if (ossos[k]) { const ps = []; ossos[k].traverse((o) => { if (o.isBone) ps.push([o, V(o).y]); }); this.solo[k] = ps; }
-    this.rostoAtual = {}; this.raioCab = cena.userData.variante === 'fight' ? (boneco.quem === 'f' ? 0.40 : 0.35) : 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
+    this.rostoAtual = {}; this.raioCab = cena.userData.variante === 'fight' ? (boneco.quem === 'f' ? 0.43 : 0.35) : 0.29; this.y0 = V(ossos.quadril).y; this.yb = 0.72; boneco.corpo.traverse((o) => { if (o.isMesh) o.visible = false; }); for (const p of ['marcador', 'laptop']) boneco.J[p]?.traverse((o) => { if (o.isMesh && o.material.side !== T.BackSide) o.visible = true; });
     this.q1 = new T.Quaternion(); this.q2 = new T.Quaternion(); this.q3 = new T.Quaternion(); this.m = new T.Matrix4(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.seguir();
   }
   // Peças do Fernandinho que pedem cuidado: a franja tem recorte transparente, a pálpebra fechada ganha tom próprio e a íris escurece para ser lida de longe
@@ -130,7 +136,9 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   pisca(v) { if (v === this.pv) return; this.pv = v; this.pm ||= (() => { const s = new Set(); this.grupo.traverse((o) => { if (o.isMesh && o.material.emissive && !/^(olho|dente|gengiva|lingua)/.test(o.name)) s.add(o.material); }); return [...s].map((m) => [m, m.emissiveIntensity]); })(); for (const [m, k] of this.pm) m.emissiveIntensity = v ? k + 0.55 : k; }
   // chamado depois de aplicar(): copia a rotação de cada junta do boneco para o osso correspondente
   seguir(corpo) {
-    const { b, ossos, rep } = this; this.estica((b.atual?.es || 0) + this.alcanceLaptop()); if (corpo) { const o = corpo.o, s = o && (o.est === 'golpeAr' && o.golpe === 'voadora' ? 'D' : o.est === 'golpe' ? CHUTA[o.golpe] : null), k = s && corpo.vivo ? b.atual.ep || 0 : 0; if (k > 0.01 || this.epa) { this.esticaPerna(k, s); this.epa = k > 0.01; } } b.raiz.updateMatrixWorld(true); this.m.copy(b.raiz.matrixWorld).invert(); const inv = this.m.clone();
+    const { b, ossos, rep } = this; this.estica((b.atual?.es || 0) + this.alcanceLaptop()); if (corpo) { const o = corpo.o, s = o && (o.est === 'golpeAr' && o.golpe === 'voadora' ? 'D' : o.est === 'golpe' ? CHUTA[o.golpe] : null), k = s && corpo.vivo ? b.atual.ep || 0 : 0;
+      const avanco = this.fight ? .16*T.MathUtils.smoothstep(b.atual.alcance,.22,.7) : 0;
+      if (k > 0.01 || this.epa || avanco > 0) { this.esticaPerna(k || avanco, k ? s : 'E'); this.epa = k || avanco; } } b.raiz.updateMatrixWorld(true); this.m.copy(b.raiz.matrixWorld).invert(); const inv = this.m.clone();
     const qRel = (o, alvo) => { this.m.multiplyMatrices(inv, o.matrixWorld).decompose(this.v, alvo, this.s); return alvo; };
     for (const k of ORDEM) {
       const o = ossos[k]; if (!o) continue; const j = b.J[SEGUE[k][0]]; qRel(j, this.q1); if (k === 'coluna' && ossos.peito) { qRel(b.J.quadril, this.q3); this.q1.slerp(this.q3, 0.45); }
@@ -147,7 +155,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     if (b.J.laptop && this.maoRep && b.atual.lx !== undefined) { if (b.atual.so > 1.2) this.punho = { D: 0.12, E: 0.12 }; else this.segurarLaptop(inv); }
     // o punho acompanha o marcador e os dedos fecham em volta dele
     const at = b.atual; if (this.preso && at.mk !== undefined) { ossos.maoD.quaternion.copy(this.maoZ(ossos.maoD, inv, at.es > 0.05 ? (at.mk - 90) * 0.0175 : Math.max(-1.15, Math.min(0.8, (at.mk - 90) * 0.0175)))); ossos.maoD.updateMatrixWorld(true); }
-    for (const s of ['D', 'E']) { const a = s === 'D' && b.J.marcador ? 1 : this.punho?.[s] ?? 0.38; for (const d of this.dedos[s]) if (this.joinha && s === 'D') { d.o.quaternion.copy(d.q).multiply(d.j || this.q1.setFromAxisAngle(d.e, d.k * 1.1)); } else d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, d.k * a)); if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
+    for (const s of ['D', 'E']) { const a = s === 'D' && b.J.marcador ? 1 : this.punho?.[s] ?? 0.38; for (const d of this.dedos[s]) if (this.joinha && s === 'D') { d.o.quaternion.copy(d.q).multiply(d.j || this.q1.setFromAxisAngle(d.e, d.k * 1.1)); } else {
+        d.o.quaternion.copy(d.q).multiply(this.q1.setFromAxisAngle(d.e, d.k * a));
+        if (d.abre && b.atual?.pm > 0) {
+          const ang = d.giro * b.atual.pm;
+          d.o.quaternion.multiply(this.q1.setFromAxisAngle(d.abre, ang));
+        }
+      }
+      if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
   }
   // Pernas resolvidas do quadril até o pé cravado no chão. O joelho aponta para a frente e o calcanhar levanta quando a perna não alcança
   cravar(corpo, inv) {
@@ -155,6 +170,12 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     for (const s of ['D', 'E']) { const p = V(ossos['pe' + s]);
       // Na defesa próxima, a passada acompanha o recuo do quadril.
       if (!this.fight || !['defesa', 'bloqueado'].includes(corpo.o.est)) p.x -= b.J.quadril.position.x;
+      if (this.fight) {
+        const a=b.atual, peso=T.MathUtils.smoothstep(a.alcance,.2,.7);
+        const defende=T.MathUtils.smoothstep(-a.lt,50,80);
+        const passo=s==='D'? .31 : -.405;
+        p.x=T.MathUtils.lerp(p.x, passo*(.73+.27*defende)+b.J.quadril.position.x,peso);
+      }
       const w = p.clone(); w.y = 0; w.applyMatrix4(M); des[s] = { X: w.x, Z: w.z, lx: p.x, p }; }
     const R = corpo.pes(des, b.raiz.position.x, b.raiz.position.z, b.raiz.rotation.y), qz = new T.Quaternion(), qp = new T.Quaternion(), EZ = this.ez ||= new T.Vector3(0, 0, 1), poe = (o, q) => { this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.s, this.q2, new T.Vector3()); o.quaternion.copy(this.q2.invert().multiply(q)); o.updateMatrixWorld(true); };
     // o pé da frente longe demais faz o corpo baixar um pouco, em vez de esticar a perna
@@ -164,6 +185,16 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       const f = R[s], a = A[s]; if (f.livre) continue; const S = V(ossos['perna' + s]), l1 = V(ossos['canela' + s]).distanceTo(S), l2 = V(ossos['pe' + s]).distanceTo(V(ossos['canela' + s])), W = new T.Vector3(f.X, 0, f.Z).setY(b.raiz.position.y).applyMatrix4(inv); let pi = f.p * Math.PI / 180;
       const alt = (q) => a.y + f.h + (q < 0 ? Math.sin(-q) * a.lt : Math.sin(q) * 0.05), max = (l1 + l2) * 0.992; W.y = alt(pi); W.x += pi < 0 ? (1 - Math.cos(pi)) * a.lt : 0;
       const x0 = W.x - (pi < 0 ? (1 - Math.cos(pi)) * a.lt : 0), folga = (l1 + l2) * 0.982, em = (q) => { W.y = alt(q); W.x = x0 + (q < 0 ? (1 - Math.cos(q)) * a.lt : 0); return W.distanceTo(S); }; if (em(pi) > folga && pi > -0.95 && x0 < S.x) { let lo = -0.95, hi = pi; for (let i = 0; i < 9; i++) { const q = (lo + hi) / 2; if (em(q) > folga) hi = q; else lo = q; } pi = lo; em(pi); } if (W.distanceTo(S) > max) { const dx = W.x - S.x, dz = W.z - S.z, h = Math.hypot(dx, dz), q = Math.sqrt(Math.max(0.0025, max * max - (S.y - W.y) ** 2)) / (h || 1); if (q < 1) { const v = new T.Vector3(dx * (q - 1), 0, dz * (q - 1)); W.add(v); v.transformDirection(M).multiplyScalar(h * (1 - q)); f.X += v.x; f.Z += v.z; } } // longe demais: o pé arrasta, não flutua
+      if (this.fight && b.atual.alcance > .25) {
+        const peso=T.MathUtils.smoothstep(b.atual.alcance,.25,.68);
+        const apoio=T.MathUtils.smoothstep(-b.atual.lt,50,80);
+        const frente=s==='D';
+        const alvo=frente ? .261 : -.58;
+        pi=T.MathUtils.lerp(pi,(1-apoio)*(frente ? .21 : -.56),peso);
+        W.y=T.MathUtils.lerp(W.y,alt(pi)-f.h,peso);
+        const espaco=Math.sqrt(Math.max(.01,max**2-(S.y-W.y)**2-(S.z-W.z)**2));
+        W.x=T.MathUtils.lerp(W.x,S.x+Math.sign(alvo)*Math.min(espaco,Math.abs(alvo)*(1+.16*apoio)),peso);
+      }
       if (corpo.pw < 1) W.lerp(des[s].p, 1 - corpo.pw);
       const d = W.clone().sub(S), L = Math.max(Math.abs(l1 - l2) + 0.01, Math.min(d.length(), max)); d.normalize(); const c = new T.Vector3(-d.y, d.x, z * 0.14); c.addScaledVector(d, -c.dot(d)).normalize();
       const x = (L * L + l1 * l1 - l2 * l2) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), C = S.clone().addScaledVector(d, x).addScaledVector(c, y), eixo = new T.Vector3().crossVectors(d, c).normalize();
@@ -181,18 +212,27 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   // A testa maior exige espaço para a tampa ao levantar o laptop.
   alcanceLaptop() {
     if (!this.fight || !this.b.atual) return 0;
-    if (this.b.atual.pm > 0.5) return 0.192 * this.b.atual.pm;
+    if (this.b.atual.pm > 0.5) return 0.26 * this.b.atual.pm;
     return this.b.atual.alcance + 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
   }
-  estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); if (k === this.es) return; this.es = k; for (const [o, p] of this.br0) o.position.copy(p).multiplyScalar(1 + k); }
+  estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); const a=this.b.atual;
+    // A borda inclinada aproxima uma mão do ombro. Só o braço mais distante usa a extensão inteira.
+    const ajuste=this.fight && a && a.lt>0 ? T.MathUtils.smoothstep(a.alcance,.78,1.1) * -.83 * Math.sin(a.lr*Math.PI/180) : 0;
+    if (k === this.es && this.ajuste === ajuste) return;
+    this.es = k; this.ajuste=ajuste;
+    for (const [o, p] of this.br0) {
+      const lado=o===this.ossos.anteD||o===this.ossos.maoD ? 1 : -1;
+      o.position.copy(p).multiplyScalar(1 + k + Math.min(0,lado*ajuste));
+    } }
   // a perna do chute também estica, só no auge
   esticaPerna(k, s) { this.pr0 ||= ['canelaD', 'canelaE', 'peD', 'peE'].filter((n) => this.ossos[n]).map((n) => [n, this.ossos[n], this.ossos[n].position.clone()]); for (const [n, o, p] of this.pr0) o.position.copy(p).multiplyScalar(n.at(-1) === s ? 1 + k : 1); }
   // Braços até o laptop: ele manda na posição, os cotovelos se resolvem. Se ficar longe demais, o laptop vem até as mãos
   segurarLaptop(inv) {
     const { b, ossos, rep } = this, a = b.atual, lap = b.J.laptop, V = (o, v = new T.Vector3()) => v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
     // A dimensão transversal também define a posição de contato de cada palma.
-    const tamanho = this.fight ? 1.40 : 1;
-    if (this.fight) lap.scale.set(1.58, 1.56, tamanho);
+    const guarda = this.fight ? T.MathUtils.smoothstep(a.alcance, .12, .50) * T.MathUtils.smoothstep(-a.lt, 60, 90) : 0;
+    const tamanho = this.fight ? 1.44 + .14 * guarda + .19*a.pm : 1;
+    if (this.fight) lap.scale.set(1.44 + .48 * guarda, 1.45 + .42 * guarda, tamanho);
     lap.updateMatrixWorld(true); const M = new T.Matrix4().multiplyMatrices(inv, lap.matrixWorld), pos = new T.Vector3(), qL = new T.Quaternion(); M.decompose(pos, qL, new T.Vector3());
     // o tronco do modelo não está exatamente onde está o do boneco
     pos.add(V(ossos.quadril)).sub(V(b.J.quadril));
@@ -210,11 +250,16 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       // por baixo: dedos sob a base, polegar em cima. Por cima: palma no teclado ou na tampa
       const dir = X.clone().multiplyScalar((por > 0.5 ? 0.95 : 0.62) * vira).addScaledVector(Z, (por > 0.5 ? -0.3 : -0.78) * z * vira).normalize(), nor = Y.clone().multiplyScalar(por > 0.5 ? -1 : 1); nor.addScaledVector(dir, -nor.dot(dir)).normalize();
       if (this.fight && a.pm > 0.5) {
-        dir.addScaledVector(Y, -.28).normalize();
+        dir.addScaledVector(Y, .16).normalize();
         nor.addScaledVector(dir, -nor.dot(dir)).normalize();
       }
+      if (guarda>0) {
+        dir.lerp(Y,guarda).normalize();
+        nor.lerp(Z.clone().multiplyScalar(-z*vira),guarda);
+        nor.addScaledVector(dir,-nor.dot(dir)).normalize();
+      }
       const base = (d, n) => new T.Matrix4().makeBasis(d, n, new T.Vector3().crossVectors(d, n)), R = new T.Quaternion().setFromRotationMatrix(base(dir, nor).multiply(base(m.dir, m.nor.clone().addScaledVector(m.dir, -m.nor.dot(m.dir)).normalize()).transpose()));
-      const p = new T.Vector3(a.gx, this.fight ? -.027 : -.014, z * (this.fight ? .256 : .225) * vira * tamanho); if (a.pm > 0.5) p.set(a.gx, this.fight ? .061 : .036, z * (this.fight ? .117 : .13)); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
+      const p = new T.Vector3(a.gx, this.fight ? -.023 + guarda*.025 : -.014, z * (this.fight ? .239 + guarda*.024 : .225) * vira * tamanho); if (a.pm > 0.5) p.set(a.gx, this.fight ? .057 : .036, z * (this.fight ? .132 : .13)); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
       // a troca de pegada é gradual: guarda o ponto e o giro em relação ao laptop
       const g = (this.pega ||= {})[s], rel = qL.clone().invert().multiply(R); if (g && !this.seco) { g.p.lerp(p, 0.35); g.q.slerp(rel, 0.35); } else this.pega[s] = { p: p.clone(), q: rel.clone() };
       p.copy(this.pega[s].p); R.copy(qL).multiply(this.pega[s].q); if (dig > 0.5) p.add(this.s.set(a.du, a.dv, a.dw));
@@ -226,14 +271,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     for (const [s, z] of [['D', 1], ['E', -1]]) {
       const h = H[s]; if (!h) continue; const W = pos.clone().add(h.alvo), d = W.clone().sub(h.S), L = Math.max(Math.abs(h.l1 - h.l2) + 0.01, Math.min(d.length(), h.l1 + h.l2 - 0.001)); d.normalize();
       // cotovelo para baixo e para fora; com os braços no alto, mais para fora
-      const alto = Math.max(0, Math.min(1, d.y * 1.4)), c = new T.Vector3(-0.25 + alto * 0.6, -1 + alto * 0.75, z * (0.55 + alto * 0.6)); if (this.fight && a.alcance > 0.2) c.set(-.20, -1, z * (a.tombar > 0 ? 2.35 : .33));
+      const alto = Math.max(0, Math.min(1, d.y * 1.4)), c = new T.Vector3(-0.25 + alto * 0.6, -1 + alto * 0.75, z * (0.55 + alto * 0.6)); if (this.fight && a.alcance > 0.2) c.set(-.20, -1, z * (a.lt > -60 ? 1.56 : .61));
       c.addScaledVector(d, -c.dot(d)).normalize();
       const x = (L * L + h.l1 * h.l1 - h.l2 * h.l2) / (2 * L), y = Math.sqrt(Math.max(0, h.l1 * h.l1 - x * x)), C = h.S.clone().addScaledVector(d, x).addScaledVector(c, y), eixo = new T.Vector3().crossVectors(c, d).normalize();
       const osso = (k, dirO, torce) => { const by = dirO.clone().negate(), bz = eixo.clone(), bx = new T.Vector3().crossVectors(by, bz).normalize(); qz.setFromRotationMatrix(new T.Matrix4().makeBasis(bx, by, bz)); if (torce) qz.premultiply(new T.Quaternion().setFromAxisAngle(dirO, torce)); poe(ossos[k], qz.multiply(rep[k].al).multiply(rep[k].q)); };
       const dA = C.clone().sub(h.S).normalize(), dB = W.clone().sub(C).normalize(); osso('braco' + s, dA, 0);
       // metade do giro do punho fica no antebraço, para a pele não torcer num ponto só
       const q0 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(dB.clone().negate(), eixo).normalize(), dB.clone().negate(), eixo)).multiply(rep['ante' + s].al), rel = h.R.clone().multiply(q0.invert()), w = 2 * Math.atan2(rel.x * dB.x + rel.y * dB.y + rel.z * dB.z, rel.w), tv = Math.atan2(Math.sin(w), Math.cos(w)), G0 = this.gira ||= {}, g0 = this.seco || G0[s] === undefined ? tv : G0[s]; let ta = tv + 2 * Math.PI * Math.round((g0 - tv) / (2 * Math.PI)); if (Math.abs(ta) > 4) ta = tv; const tw = G0[s] = g0 + (ta - g0) * (this.seco ? 1 : 0.4); osso('ante' + s, dB, tw * 0.55);
-      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.395 : 0.06) : this.fight ? (a.lt < -60 ? -.16 : -.29) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
+      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.197 : 0.06) : this.fight ? (a.lt < -60 ? .77 : -.24) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
     }
   }
   // Cabelo que arrepia com o dano: as mechas se juntam em pontas e apontam para fora
