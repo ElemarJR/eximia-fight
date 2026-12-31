@@ -44,7 +44,7 @@ npm run build -- original  # comparação local em modelos/original/jogar/
 
 A publicação carrega somente os arquivos de `modelo/fight/` das revisões fixadas nos submódulos. A montagem Original é separada. O cache considera a variante, o conteúdo do GLB, o simplificador e suas dependências. As regras de combate são as mesmas.
 
-O Fernandinho usa a [R44](personagens/fernandinho-3d/modelo/fight/r44/README.md), que corrige cabelo, mangas e expressões da R43. A luz da arena entra pelo material em `src/view/materia-fight.js`.
+O Fernandinho usa a [R45](personagens/fernandinho-3d/modelo/fight/r45/README.md): cabelo em mechas, polo com gola e botões, calça com barra dobrada e rosto mais próximo da ficha. A luz da arena entra pelo material em `src/view/materia-fight.js`.
 
 A base é a [malha animada da R43](https://github.com/ElemarJR/fernandinho-3d/tree/3d21dfa24829a2f74ffe0f606f91b549591568d1/modelo/fight/r43). O GLB contém a armadura de 54 ossos, as expressões, o atlas de iluminação frontal e lateral dos fios e uma segunda cena com a pegada do notebook em Defender. A iluminação calculada no Cycles acompanha os vértices. A arena adiciona luz ambiente e efeitos de impacto. A câmera e os gestos do jogo variam em relação às oito imagens do Blender. A versão R34 continua disponível no catálogo.
 
