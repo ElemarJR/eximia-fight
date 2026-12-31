@@ -1,17 +1,19 @@
 // Sons e música sintetizados na hora: nenhum arquivo, nenhuma licença. Elemarzinho soa a madeira e marcador, Fernandinho soa a máquina.
 import { op } from '../opcoes.js';
-let A, M, Mu, mudo = false;
+let A, M, Mu, mudo = false, vivo = false;
 export function volumes() { if (!A) return; const t = A.currentTime; mudo = !op.som; M.gain.setTargetAtTime(mudo ? 0 : op.volume * 0.5, t, 0.02); Mu.gain.setTargetAtTime(mudo ? 0 : op.musica * 0.4, t, 0.05); }
-export function acordar() { if (!A) { A = new AudioContext(); const c = A.createDynamicsCompressor(); c.connect(A.destination); M = A.createGain(); M.gain.value = 0; M.connect(c); Mu = A.createGain(); Mu.gain.value = 0; Mu.connect(c); volumes(); } if (A.state === 'suspended') A.resume(); }
+// criar o áudio custa mais de 100 ms: fica pronto antes, calado, e o primeiro toque só o liga
+export function preparar() { if (!A) { A = new AudioContext(); const c = A.createDynamicsCompressor(); c.connect(A.destination); M = A.createGain(); M.gain.value = 0; M.connect(c); Mu = A.createGain(); Mu.gain.value = 0; Mu.connect(c); volumes(); } }
+export function acordar() { preparar(); vivo = true; if (A.state === 'suspended') A.resume(); }
 // Silêncio curto antes do golpe grande
-export function abaixar(seg) { if (!A || mudo) return; const t = A.currentTime, v = op.musica * 0.4; Mu.gain.cancelScheduledValues(t); Mu.gain.setTargetAtTime(v * 0.08, t, 0.03); Mu.gain.setTargetAtTime(v, t + seg, 0.08); }
+export function abaixar(seg) { if (!vivo || mudo) return; const t = A.currentTime, v = op.musica * 0.4; Mu.gain.cancelScheduledValues(t); Mu.gain.setTargetAtTime(v * 0.08, t, 0.03); Mu.gain.setTargetAtTime(v, t + seg, 0.08); }
 // Base eletrônica discreta: 104 batidas por minuto, uma camada nova a cada round
 let mus = null; const NOTA = (n) => 55 * 2 ** (n / 12), BAIXO = [0, 0, 7, 0, 3, 3, 10, 3, 5, 5, 0, 5, -2, -2, 5, 7], ARP = [12, 19, 24, 19, 15, 22, 27, 22, 17, 24, 29, 24, 10, 17, 22, 26];
 function voz(f, d, tipo, v, t, corte) { const o = A.createOscillator(), g = A.createGain(), b = A.createBiquadFilter(); o.type = tipo; o.frequency.value = f; b.type = 'lowpass'; b.frequency.setValueAtTime(corte, t); b.frequency.exponentialRampToValueAtTime(corte * 0.35, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(b); b.connect(g); g.connect(Mu); o.start(t); o.stop(t + d + 0.02); }
 function bate(t, v) { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g); g.connect(Mu); o.start(t); o.stop(t + 0.22); }
 function chiado(t, d, v, f) { const s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = bufRuido(); b.type = 'highpass'; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(b); b.connect(g); g.connect(Mu); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.01); }
 export function musica(camada) {
-  if (!A) return; if (camada < 0) { clearInterval(mus?.id); mus = null; return; } if (mus) { mus.c = camada; return; }
+  if (!vivo) return; if (camada < 0) { clearInterval(mus?.id); mus = null; return; } if (mus) { mus.c = camada; return; }
   mus = { c: camada, n: 0, t: A.currentTime + 0.08 };
   mus.id = setInterval(() => { const m = mus, p = 60 / 104 / 4; if (!m || A.state !== 'running') return; if (m.t < A.currentTime - 0.3) m.t = A.currentTime + 0.05; while (m.t < A.currentTime + 0.18) { const i = m.n % 16, comp = Math.floor(m.n / 16) % 4, raiz = [0, 0, 3, -2][comp]; if (i % 4 === 0 && m.c >= 1) bate(m.t, 0.62); if (i % 2 === 0) voz(NOTA(BAIXO[i] * 0.5 | 0) * 2 ** (raiz / 12), 0.2, 'sawtooth', 0.26, m.t, 420); if (m.c >= 1 && i % 4 === 2) chiado(m.t, 0.05, 0.16, 7000); if (m.c >= 2) { if (i % 8 === 4) chiado(m.t, 0.14, 0.24, 1800); if (i % 2 === 1) chiado(m.t, 0.025, 0.08, 9000); voz(NOTA(ARP[i] + raiz + 12), 0.11, 'triangle', 0.11, m.t, 2600); } if (m.c >= 3 && i % 4 !== 1) voz(NOTA(ARP[(i * 5) % 16] + raiz + 24), 0.07, 'square', 0.035, m.t, 3800); m.t += p; m.n++; } }, 50);
 }
@@ -19,7 +21,7 @@ function tom(f0, f1, d, tipo = 'sine', v = 0.4, at = 0) { const t = A.currentTim
 let R; function bufRuido() { if (!R) { R = A.createBuffer(1, A.sampleRate, A.sampleRate); const c = R.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; } return R; }
 function ruido(d, f, q, v = 0.5, tipo = 'bandpass', f1) { bufRuido(); const t = A.currentTime, s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = R; s.loop = true; b.type = tipo; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + d); b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(b); b.connect(g); g.connect(M); s.start(t, Math.random()); s.stop(t + d + 0.02); }
 export function tocar(k) {
-  if (!A || mudo) return; const p = 0.94 + Math.random() * 0.12;
+  if (!vivo || mudo) return; const p = 0.94 + Math.random() * 0.12;
   switch (k.tipo) {
     case 'acerto': k.forte ? (tom(150 * p, 42, 0.24, 'sine', 0.9), ruido(0.12, 900, 0.8, 0.6)) : (tom(240 * p, 90, 0.1, 'sine', 0.5), ruido(0.06, 1800, 1, 0.4)); break;
     case 'golpe': if (k.golpe === 'envio') { tom(300, 900, 0.36, 'triangle', 0.14); for (let i = 0; i < 4; i++) tom(2600 + Math.random() * 900, 1800, 0.018, 'square', 0.07, i * 0.055); } else ruido(0.12, 700 * p, 1.4, 0.18, 'bandpass', 2200); break;

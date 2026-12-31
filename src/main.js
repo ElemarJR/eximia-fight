@@ -3,7 +3,7 @@ import { Fernandinho, IA } from './ai/fernandinho.js';
 import { Elemarzinho, IA_E } from './ai/elemarzinho.js';
 import { Robo } from './ai/robos.js';
 import { Cena } from './view/cena.js';
-import { tocar, acordar, volumes, musica, abaixar } from './view/som.js';
+import { tocar, acordar, preparar, volumes, musica, abaixar } from './view/som.js';
 import { DURA, SONS } from './view/abertura.js';
 import { Entradas, ACOES, teclaDe, botaoDe } from './entradas.js';
 import { op, guardar } from './opcoes.js';
@@ -70,6 +70,9 @@ function principal() {
     for (const a in TOQUE.f) { const b = $('tbt').querySelector(`[data-a=${a}]`); b.lastChild.data = TOQUE[q][a] || TOQUE.f[a]; const p = b.querySelector('path'); p.dataset.e ??= p.getAttribute('d'); p.setAttribute('d', (q === 'f' && TRACO[a]) || p.dataset.e); }
     treino.f = 'parado'; $('treino').innerHTML = `<span>${NOME[OUTRO[q]]}</span>` + TREINO[q].map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === 'parado'}">${t}</button>`).join('');
   }
+  // quem escolhe a luta antes de o palco ficar pronto espera por ele numa tela, sem travar
+  let pronto = false, aoAprontar = null, ensaio = 0; const respiro = () => new Promise((ok) => setTimeout(ok));
+  function quandoPronto(f) { if (pronto || window.__captura) { if (pronto) cena.vezAq++; return f(); } aoAprontar = f; mostrar(null); $('preparo').style.display = 'flex'; }
   function comecar(n, s, t = 'duelo', q = op.lado) {
     if (t !== 'medir') { if (medida) fecharMedida(); robo = null; }
     vestirLado(q); tipo = t; nivel = n; semente = s ?? (Date.now() % 1e9); luta = new Luta(semente, { jogador: q }); ia = rival(n, semente); aula = null; grava = [];
@@ -169,15 +172,15 @@ function principal() {
   function dicaAula() { const h = tipo === 'aula' && aula?.dica && !pausado ? combo(aula.dica) + (aula.lento < 0.2 ? '<small>o tempo espera você apertar</small>' : '') : ''; if (h !== dicaAntes) { dicaAntes = h; if (h) { $('dica').innerHTML = h; $('msg').style.opacity = 0; } $('dica').style.opacity = h ? 1 : 0; } }
 
   // ---------- desenho ----------
-  let demo = null, lentos = 0, soma = 0;
-  function tamanho() { if (medida) return; cena.tamanho(innerWidth, innerHeight, devicePixelRatio || 1); }
+  let demo = null, lentos = 0, soma = 0, telaPintada = '', qualPronta = -1;
+  function tamanho() { if (medida) return; telaPintada = ''; cena.tamanho(innerWidth, innerHeight, devicePixelRatio || 1); }
   if (op.qualidade === 'auto' && globalThis.matchMedia?.('(pointer: coarse)').matches) cena.qual = 0, cena.montar();
-  addEventListener('resize', tamanho); aplicarOpcoes(); tamanho(); cena.aquecer();
+  addEventListener('resize', tamanho); aplicarOpcoes(); tamanho();
   function aplicarOpcoes() { cena.reduzirMov = !!op.movimento; cena.reduzirClarao = !!op.clarao; cena.cine.ligado = op.cine !== false && !op.movimento; if (op.qualidade !== 'auto') cena.qualidade(+op.qualidade); volumes(); }
   // Qualidade automática: meio segundo acima de 19 ms por quadro já baixa a resolução; depois, os efeitos
   // Janela de meio segundo. Um engasgo isolado não conta: vale o quadro do meio, não a média
   // O carregamento dos modelos trava a tela por um instante e não diz nada sobre a máquina: só vale depois dele
-  let janela = [], carregando = !!globalThis.__modelos, medeApos = performance.now() + 1500;
+  let janela = [], carregando = true, medeApos = performance.now() + 1500;
   function vigiar(dt) {
     if (op.qualidade !== 'auto' || medida || document.hidden || carregando || performance.now() < medeApos) { janela = []; soma = 0; return; }
     janela.push(dt); soma += dt; if (soma < 500 || janela.length < 3) return;
@@ -188,12 +191,13 @@ function principal() {
   function quadro(t) {
     requestAnimationFrame(quadro); if (window.__parado) return; const bruto = t - ult, dt = Math.min(250, bruto); ult = t; tempo += dt / 1000; vencerTextos(); botoesControle();
     if (medida) return medir(bruto, dt);
-    if (modo !== 'luta') vigiar(bruto);
+    if (modo !== 'luta' && t < ensaio) vigiar(bruto); else if (modo !== 'luta' && pronto && cena.qual !== qualPronta) { qualPronta = cena.qual; cena.aquecer(); } // mudou a qualidade: prepara de novo, ainda no menu
     if (modo === 'luta') {
       if (!pausado) { vigiar(bruto); if (!medida) cena.cine.passo(dt / 1000, cena.modoCam === 'luta' && tipo !== 'aula'); acum += dt * cena.cine.ritmo * (t < lentoAte ? 0.35 : 1) * (op.calmo ? 0.8 : 1) * (aula ? aula.lento : 1); if (aula && ent.esperando) acum = Math.max(acum, PASSO); let n = 0; while (acum >= PASSO - 0.01 && n++ < 15) { acum -= PASSO; tick(); if (modo !== 'luta') break; } if (n > 15) acum = 0; } else acum = 0;
       if (modo !== 'luta') return; hud(); dicaAula(); pintar(pausado ? 1 : Math.min(1, Math.max(0, acum / PASSO)));
     } else if (luta) pintar(1);
-    else { demo ||= new Luta(3); cena.modoCam = 'menu'; cena.st.texto = false; cena.desenhar(demo, { e: demo.e, f: demo.f }, 1, tempo); }
+    // atrás do menu a cena quase não aparece: basta um ensaio curto, que mede a máquina e acerta a qualidade, e um quadro a cada tela aberta
+    else if (pronto && (t < ensaio || telaPintada !== telaAberta)) { telaPintada = telaAberta; demo ||= new Luta(3); cena.modoCam = 'menu'; cena.st.texto = false; cena.desenhar(demo, { e: demo.e, f: demo.f }, 1, tempo); }
   }
   let quadroAntes = false;
   function pintar(k) {
@@ -229,18 +233,18 @@ function principal() {
   const LADO_TXT = { e: ['Desenha a solução', 'Rápido e de perto. Faz paredes, rampas e degraus com o marcador.'], f: ['Já abriu o laptop', 'Forte de longe. Atira, empilha janelas e solta um raio gigante.'] };
   $('lados').innerHTML = ['e', 'f'].map((q) => `<button data-l="${q}" class="l-${q}" style="--im:var(--q-close-${q})"><i></i><div><b>${NOME[q]}</b><small><strong>${LADO_TXT[q][0]}.</strong> ${LADO_TXT[q][1]}</small></div></button>`).join('');
   function pedirLado(d) { depois = d; for (const b of $('lados').querySelectorAll('[data-l]')) b.toggleAttribute('data-foco', b.dataset.l === op.lado); mostrar('lado'); }
-  $('lados').onclick = (ev) => { const q = ev.target.closest('[data-l]')?.dataset.l; if (!q) return; acordar(); tocar({ tipo: 'clique' }); op.lado = q; guardar(); if (depois === 'treino') { telaCheia(); comecar('pleno', 5, 'treino'); } else if (depois === 'aula') pedirAula(); else pedirNivel(); };
+  $('lados').onclick = (ev) => { const q = ev.target.closest('[data-l]')?.dataset.l; if (!q) return; acordar(); tocar({ tipo: 'clique' }); op.lado = q; guardar(); if (depois === 'treino') { telaCheia(); quandoPronto(() => comecar('pleno', 5, 'treino')); } else if (depois === 'aula') pedirAula(); else pedirNivel(); };
   function pedirNivel() {
     const q = op.lado, X = (q === 'e' ? IA : IA_E).niveis; $('tnivel').textContent = `Qual ${NOME[OUTRO[q]]} você aguenta?`; $('niveis').className = 'cartas de-' + OUTRO[q];
     $('niveis').innerHTML = Object.keys(X).map((k, i) => `<button data-n="${k}" class="n${i}" style="--im:var(--nivel${i})" ${k === op.nivel ? 'data-foco' : ''}><i></i><div><span class="forca" aria-hidden="true">${[0, 1, 2].map((u) => `<u class="${u <= i ? 'on' : ''}"></u>`).join('')}</span><b>${X[k].nome}</b><small>${NIVEL_TXT[q][k]}</small></div></button>`).join(''); mostrar('adversario');
   }
   const PASSOS = { e: ['Desenhar uma parede', 'Correr e saltar por cima', 'Segurar um golpe', 'Atacar quando o laptop trava'], f: ['Atirar de longe', 'Fechar o caminho com janelas', 'Empurrar quem se defende', 'Soltar o raio gigante'] };
   function pedirAula() { $('tutorial').classList.toggle('de-f', op.lado === 'f'); $('passos4').innerHTML = PASSOS[op.lado].map((t) => `<li>${t}</li>`).join(''); $('taula').textContent = `Aprenda a lutar de ${NOME[op.lado]}`; mostrar('tutorial'); }
-  $('niveis').onclick = (ev) => { const n = ev.target.closest('[data-n]')?.dataset.n; if (!n) return; acordar(); op.nivel = nivel = n; guardar(); telaCheia(); if (op[AULA[op.lado]]) comecar(n); else pedirAula(); };
+  $('niveis').onclick = (ev) => { const n = ev.target.closest('[data-n]')?.dataset.n; if (!n) return; acordar(); op.nivel = nivel = n; guardar(); telaCheia(); if (op[AULA[op.lado]]) quandoPronto(() => comecar(n)); else pedirAula(); };
   // no celular, a luta ocupa a tela toda e deita o aparelho, quando o navegador deixa
   function telaCheia() { if (!ent.usaToque || document.fullscreenElement) return; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); }
   const ACAO = {
-    treino: () => { acordar(); pedirLado('treino'); }, aula: () => { acordar(); pedirLado('aula'); }, aulaJa: () => { acordar(); telaCheia(); comecarAula(); }, semAula: () => { acordar(); op[AULA[op.lado]] = true; guardar(); telaCheia(); comecar(op.nivel || 'junior'); }, lutar: () => { acordar(); if (modo === 'fim') casa(); pedirLado('lutar'); }, nivel: () => { acordar(); if (modo === 'fim') casa(); depois = 'lutar'; pedirNivel(); }, voltarLado: () => pedirLado(depois), inicio: () => mostrar('menu'), medir: () => iniciarMedida(),
+    treino: () => { acordar(); pedirLado('treino'); }, aula: () => { acordar(); pedirLado('aula'); }, aulaJa: () => { acordar(); telaCheia(); quandoPronto(comecarAula); }, semAula: () => { acordar(); op[AULA[op.lado]] = true; guardar(); telaCheia(); quandoPronto(() => comecar(op.nivel || 'junior')); }, lutar: () => { acordar(); if (modo === 'fim') casa(); pedirLado('lutar'); }, nivel: () => { acordar(); if (modo === 'fim') casa(); depois = 'lutar'; pedirNivel(); }, voltarLado: () => pedirLado(depois), inicio: () => mostrar('menu'), medir: () => quandoPronto(iniciarMedida),
     opcoes: () => { voltarPara = telaAberta; pintarOpcoes(); mostrar('opcoes'); }, comandos: () => { voltarPara = telaAberta; pintarComandos(modo === 'luta' ? lado : op.lado); mostrar('comandos'); }, cmdE: () => pintarComandos('e'), cmdF: () => pintarComandos('f'), voltar: () => { trocando = null; mostrar(voltarPara); },
     continuar: () => pausar(false), casa, revanche: () => (tipo === 'aula' ? comecarAula() : comecar(nivel, undefined, tipo)), pular: () => fimAula(), pausa: () => pausar(true),
     compartilhar: async () => { const b = $('comp'); if (navigator.share && ent.usaToque) { try { await navigator.share({ title: 'eximia FIGHT', text: textoFim }); return; } catch (e) { if (e.name === 'AbortError') return; } } copiar(textoFim, b); },
@@ -297,11 +301,17 @@ function principal() {
   const perdeu = () => { ent.limpar(); if (modo === 'luta' && !window.__agente && !pausado) pausar(true); }; addEventListener('blur', perdeu); document.addEventListener('visibilitychange', () => document.hidden && perdeu());
   addEventListener('pointerdown', (ev) => { acordar(); if (ev.pointerType === 'touch' && !ent.usaToque) { ent.usaToque = true; document.body.classList.add('toque'); if (modo === 'luta') mostrar(telaAberta); } });
   if (globalThis.matchMedia?.('(pointer: coarse)').matches) { ent.usaToque = true; document.body.classList.add('toque'); }
-  addEventListener('contextmenu', (ev) => ev.preventDefault()); ent.ligarToque($('tq')); mostrar('menu'); requestAnimationFrame(quadro);
+  addEventListener('contextmenu', (ev) => ev.preventDefault()); ent.ligarToque($('tq')); mostrar('menu'); requestAnimationFrame(quadro); setTimeout(preparar, 60);
+
+  // O menu responde desde o começo. Atrás dele, em fatias: o som, os modelos e os materiais
+  async function aprontar() {
+    try { await cena.aquecer(); } catch (e) { console.warn('preparo', e.message); }
+    carregando = false; medeApos = performance.now() + 150; ensaio = performance.now() + 1400; qualPronta = cena.qual; pronto = true; const f = aoAprontar; aoAprontar = null; if (f) { $('preparo').style.display = 'none'; f(); }
+  }
 
   // Modo passo a passo, para testes e agentes: fight.comecar('pleno', 42); fight.avancar(30, { dir: true }); fight.estado()
   // modelos finais, embutidos na montagem quando existem em modelos/
-  if (globalThis.__modelos) Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]).then(async ([{ GLTFLoader }, { MeshoptDecoder }]) => { for (const q in __modelos) try { cena.vestir(q, await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data:model/gltf-binary;base64,' + __modelos[q])); } catch (e) { console.warn('modelo', q, e.message); } cena.aquecer(); }).catch((e) => console.warn('modelos', e.message)).finally(() => { carregando = false; medeApos = performance.now() + 1500; });
+  if (globalThis.__modelos) Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]).then(async ([{ GLTFLoader }, { MeshoptDecoder }]) => { for (const q in __modelos) try { await respiro(); cena.vestir(q, await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('data:model/gltf-binary;base64,' + __modelos[q])); } catch (e) { console.warn('modelo', q, e.message); } }).catch((e) => console.warn('modelos', e.message)).finally(aprontar); else aprontar();
 
   let acumR = 0; cena.cine.som = tocar; cena.somPasso = tocar;
   window.fight = {
@@ -313,4 +323,4 @@ function principal() {
     usarRobo: (p, s = 1) => { robo = p ? new Robo(p, s) : null; }, modo: () => ({ modo, tipo, telaAberta, inicio }),
   };
 }
-document.fonts.load('800 40px PJS').catch(() => {}).finally(() => document.fonts.ready.then(principal));
+document.fonts.load('800 40px PJS').catch(() => {}).finally(() => document.fonts.ready.then(() => { document.getElementById('menu').style.display = 'flex'; const ja = new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 120); }); return ja.then(principal); })); // o menu aparece primeiro, e só então a cena é montada
