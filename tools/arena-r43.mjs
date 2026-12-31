@@ -1,4 +1,6 @@
 // Empacota a geometria, as expressões e o esqueleto extraídos do Blender R43.
+import sharp from 'sharp';
+import { fibra } from '../personagens/fernandinho-3d/modelo/fight/r43/estudio/fibra.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -7,7 +9,7 @@ import { meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 function ler(pasta) {
-  const { ossos, partes, rig, fonte } = JSON.parse(fs.readFileSync(path.join(pasta, 'malhas.json')));
+  const { ossos, partes, rig, fonte, luz } = JSON.parse(fs.readFileSync(path.join(pasta, 'malhas.json')));
   const bin = fs.readFileSync(path.join(pasta, 'malhas.bin'));
   let offset = bin.byteOffset;
   function pegar(n, tipo = Float32Array) {
@@ -25,25 +27,37 @@ function ler(pasta) {
       pegar(4 * p.n, Uint16Array),
     ];
     p.indices = pegar(p.tri * 3, Uint32Array);
+    if (p.uv) p.canais.push(pegar(2 * p.n));
   }
   if (offset !== bin.byteOffset + bin.byteLength) throw Error('Bloco de geometria incompleto');
-  return { ossos, partes, rig, fonte };
+  return { ossos, partes, rig, fonte, luz };
 }
 
 function reduzir(p) {
   const [pos, normais, cores] = p.canais;
-  const features = new Float32Array(p.n * 6);
+  // Uma aresta pouco visível no sorriso pode definir a íris ou um dente no susto.
+  const atributos = [normais, cores];
+  const pesos = [0.012, 0.012, 0.012, 0.05, 0.05, 0.05];
+  if (p.mesh === 'cabeca' || p.mesh === 'cabelo') {
+    for (const [i, nome] of p.alvos.entries()) {
+      if (!['susto', 'choque', 'arrepio', 'piscar', 'neutro'].includes(nome)) continue;
+      atributos.push(p.canais[4 + 3 * i], p.canais[6 + 3 * i]);
+      pesos.push(0.46, 0.46, 0.46, 0.032, 0.032, 0.032);
+    }
+  }
+  const k = pesos.length;
+  const features = new Float32Array(p.n * k);
   for (let i = 0; i < p.n; i++) {
-    features.set(normais.subarray(3 * i, 3 * i + 3), 6 * i);
-    features.set(cores.subarray(3 * i, 3 * i + 3), 6 * i + 3);
+    for (let j = 0; j < atributos.length; j++)
+      for (let c = 0; c < 3; c++) features[k * i + 3 * j + c] = atributos[j][3 * i + c];
   }
   const [indices] = MeshoptSimplifier.simplifyWithAttributes(
     p.indices,
     pos,
     3,
     features,
-    6,
-    [0.012, 0.012, 0.012, 0.05, 0.05, 0.05],
+    k,
+    pesos,
     null,
     3 * p.limite,
     0.14,
@@ -68,7 +82,7 @@ const d = new Document(),
   cena = d.createScene('Arena'),
   buffer = d.createBuffer();
 d.getRoot().setDefaultScene(cena);
-const { ossos, partes, rig, fonte } = ler(pasta);
+const { ossos, partes, rig, fonte, luz } = ler(pasta);
 const attr = (a, k) => d.createAccessor().setType(k).setBuffer(buffer).setArray(a);
 const skin = d.createSkin('Fernandinho');
 const nos = new Map(rig.map((b) => [b.nome, d.createNode(b.nome).setMatrix(b.local)]));
@@ -92,7 +106,8 @@ for (const nome of new Set(partes.map((p) => p.mesh))) {
     vertice += parte.n;
   }
   const [pos, normais, cores, pesos] = canais;
-  const j = canais.at(-1);
+  const fios = grupo[0].uv;
+  const j = canais.at(fios ? -2 : -1);
 
   const mat = d
     .createMaterial(nome + 'R43')
@@ -108,6 +123,10 @@ for (const nome of new Set(partes.map((p) => p.mesh))) {
     .setAttribute('COLOR_0', attr(cores, 'VEC3'))
     .setAttribute('WEIGHTS_0', attr(pesos, 'VEC4'))
     .setAttribute('JOINTS_0', attr(j, 'VEC4'));
+  if (fios) {
+    p.setAttribute('TEXCOORD_0', attr(canais.at(-1), 'VEC2'));
+    mat.setBaseColorTexture(await fibra(d, sharp));
+  }
   const m = d.createMesh(nome).addPrimitive(p);
   if (alvos.length) {
     m.setExtras({ targetNames: alvos }).setWeights(alvos.map(() => 0));
@@ -123,7 +142,7 @@ for (const nome of new Set(partes.map((p) => p.mesh))) {
   }
   cena.addChild(d.createNode(nome).setSkin(skin).setMesh(m));
 }
-cena.setExtras({ variante: 'fight', revisao: 'R43', blendSha256: fonte });
+cena.setExtras({ variante: 'fight', revisao: 'R43', blendSha256: fonte, luz });
 await d.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)

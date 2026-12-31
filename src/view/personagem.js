@@ -1,6 +1,7 @@
 // Veste um modelo GLB no esqueleto de poses do jogo. O modelo segue as poses de boneco.js, qualquer que seja o nome ou a pose de origem dos ossos.
 // Aceita modelo com esqueleto próprio ou sem nenhum: sem esqueleto, cria ossos e pesos a partir das proporções. Trabalha sempre numa cópia.
 import * as T from 'three';
+import { notebook } from '../../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
 
 import { NOMES, limpo } from './nomes.js';
 export function acharOssos(raiz) { const r = {}; raiz.traverse((o) => { if (!o.isBone) return; const n = limpo(o.name); for (const k in NOMES) if (!r[k] && NOMES[k].test(n)) r[k] = o; }); return r; }
@@ -89,7 +90,7 @@ export class Personagem {
     else { grupo = new T.Group(); cena.scale.multiplyScalar(esc); cena.position.set(-(cx.min.x + cx.max.x) / 2 * esc, -cx.min.y * esc, 0); grupo.add(cena); }
     // modelo olha para +Z; o boneco olha para +X
     this.giro = new T.Group(); this.giro.rotation.y = Math.PI / 2; this.giro.add(grupo); this.grupo = grupo; this.ossos = ossos; boneco.raiz.add(this.giro); boneco.raiz.updateMatrixWorld(true);
-    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && m.name !== 'cabeloFight') { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
+    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && m.name !== 'cabeloFight' && m.name !== 'cabeloR43') { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
     const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
     // O retrato Fight já contém luz de oclusão nas órbitas e na boca.
@@ -102,31 +103,25 @@ export class Personagem {
     }
     this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = boneco.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
     this.r43 = this.fight && cena.userData.revisao === 'R43';
-    if (this.r43) {
+    if (this.r43 && boneco.J.laptop) {
+      const { laptop, tampa, tela } = boneco.J;
+      tela.r43 = true;
+      notebook(T, laptop, tampa, tela.painel, tela.tras);
+    }
+    if (this.r43 && cena.userData.luz === 'Cycles') {
       grupo.traverse(o => {
         if (!o.isMesh || !o.material.name.endsWith('R43')) return;
-        const pele = /^(cabeca|braco|pescoco)/.test(o.name);
-        const cor = pele ? [.89, .88, .92] : o.name === 'cabelo' ? [.87, .74, .65]
-          : o.name === 'calca' ? [.91,.93,.94] : [.76,.76,.79];
-        o.material.color.setRGB(...cor);
-        o.material.roughness = .87;
-        if (o.name === 'camisa' || o.name === 'gola') {
-          o.material.envMapIntensity = .24;
-          o.material.roughness = .96;
-        }
-        if(o.name === 'cabeca' || o.name === 'cabelo') {
-          // Mistura entre a cor de estúdio e a luz da arena.
-          const parte=o.name === 'cabeca' ? .58 : .4;
-          const antes=o.material.onBeforeCompile;
-          o.material.onBeforeCompile=(shader,renderer)=>{
-            antes.call(o.material,shader,renderer);
-            shader.uniforms.luzEstudio={value:parte};
-            shader.fragmentShader='uniform float luzEstudio;\n'+shader.fragmentShader.replace(
-              '#include <opaque_fragment>',
-              'outgoingLight=mix(outgoingLight,diffuseColor.rgb,luzEstudio);\n#include <opaque_fragment>');
-          };
-          o.material.customProgramCacheKey=()=>o.name+'-r43';
-        }
+        // As cores já contêm luz e sombra. Conserve o brilho dos impactos.
+        const m = o.material;
+        m.color.setRGB(1, 1, 1);
+        m.roughness = .93;
+        m.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            `outgoingLight = mix(diffuseColor.rgb + totalEmissiveRadiance, outgoingLight, .08);
+             #include <opaque_fragment>`);
+        };
+        m.customProgramCacheKey = () => 'r43-cycles';
       });
     }
     this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary && o.morphTargetDictionary.arrepio == null) this.faces.push(o); });
@@ -255,7 +250,8 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   alcanceLaptop() {
     if (!this.fight || !this.b.atual) return 0;
     if (this.b.atual.pm > 0.5) return 0.26 * this.b.atual.pm;
-    return this.b.atual.alcance + 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
+    const recarga = this.r43 && this.b.atual.lt>0 ? T.MathUtils.smoothstep(this.b.atual.alcance,.88,1.10) : 0;
+    return this.b.atual.alcance + .145 * recarga + 0.20 * T.MathUtils.smoothstep(this.b.atual.ly, 0.48, 0.68) + 0.47 * T.MathUtils.smoothstep(this.b.atual.ly, 0.75, 1.21);
   }
   estica(k) { this.br0 ||= ['anteD', 'anteE', 'maoD', 'maoE'].filter((n) => this.ossos[n]).map((n) => [this.ossos[n], this.ossos[n].position.clone()]); const a=this.b.atual;
     // A borda inclinada aproxima uma mão do ombro. Só o braço mais distante usa a extensão inteira.
@@ -273,11 +269,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     const { b, ossos, rep } = this, a = b.atual, lap = b.J.laptop, V = (o, v = new T.Vector3()) => v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
     // A dimensão transversal também define a posição de contato de cada palma.
     const guarda = this.fight ? T.MathUtils.smoothstep(a.alcance, .12, .50) * T.MathUtils.smoothstep(-a.lt, 60, 90) : 0;
+    const recarga = this.r43 && a.lt>0 ? T.MathUtils.smoothstep(a.alcance,.88,1.10) : 0;
+    if (this.r43) b.J.tampa.scale.y = 1 + .105 * recarga;
     const tamanho = this.fight ? 1.44 + .14 * guarda + .19*a.pm : 1;
     if (this.fight) lap.scale.set(1.44 + .48 * guarda, 1.45 + .42 * guarda, tamanho);
     lap.updateMatrixWorld(true); const M = new T.Matrix4().multiplyMatrices(inv, lap.matrixWorld), pos = new T.Vector3(), qL = new T.Quaternion(); M.decompose(pos, qL, new T.Vector3());
     // o tronco do modelo não está exatamente onde está o do boneco
     pos.add(V(ossos.quadril)).sub(V(b.J.quadril));
+    pos.x += .075 * recarga;
     if (this.r43 && a.so > 0) pos.x += .15 * Math.min(1, a.so);
     if (this.fight && a.pm > .5) {
       // A base fica no piso enquanto as palmas pressionam a tampa (Q216).
@@ -293,7 +292,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       // por baixo: dedos sob a base, polegar em cima. Por cima: palma no teclado ou na tampa
       const dir = X.clone().multiplyScalar((por > 0.5 ? 0.95 : 0.62) * vira).addScaledVector(Z, (por > 0.5 ? -0.3 : -0.78) * z * vira).normalize(), nor = Y.clone().multiplyScalar(por > 0.5 ? -1 : 1); nor.addScaledVector(dir, -nor.dot(dir)).normalize();
       if (this.fight && a.pm > 0.5) {
-        dir.addScaledVector(Y, .16).normalize();
+        dir.addScaledVector(Y, this.r43 ? .046 : .16).normalize();
         nor.addScaledVector(dir, -nor.dot(dir)).normalize();
       }
       if (guarda>0) {
@@ -302,7 +301,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
         nor.addScaledVector(dir,-nor.dot(dir)).normalize();
       }
       const base = (d, n) => new T.Matrix4().makeBasis(d, n, new T.Vector3().crossVectors(d, n)), R = new T.Quaternion().setFromRotationMatrix(base(dir, nor).multiply(base(m.dir, m.nor.clone().addScaledVector(m.dir, -m.nor.dot(m.dir)).normalize()).transpose()));
-      const p = new T.Vector3(a.gx, this.fight ? -.023 + guarda*.025 : -.014, z * (this.fight ? .239 + guarda*.024 : .225) * vira * tamanho); if (a.pm > 0.5) p.set(a.gx, this.fight ? .057 : .036, z * (this.fight ? .132 : .13)); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
+      const p = new T.Vector3(a.gx, this.fight ? -.023 + guarda*.025 : -.014, z * (this.fight ? .239 + guarda*.024 : .225) * vira * tamanho); if (a.pm > 0.5) p.set(a.gx, this.r43 ? .048 : this.fight ? .057 : .036, z * (this.fight ? .132 : .13)); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
       if (this.r43 && por <= .5) {
         p.y -= .016 * (1 - guarda);
         p.z *= 1.04;
@@ -324,8 +323,8 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       const osso = (k, dirO, torce) => { const by = dirO.clone().negate(), bz = eixo.clone(), bx = new T.Vector3().crossVectors(by, bz).normalize(); qz.setFromRotationMatrix(new T.Matrix4().makeBasis(bx, by, bz)); if (torce) qz.premultiply(new T.Quaternion().setFromAxisAngle(dirO, torce)); poe(ossos[k], qz.multiply(rep[k].al).multiply(rep[k].q)); };
       const dA = C.clone().sub(h.S).normalize(), dB = W.clone().sub(C).normalize(); osso('braco' + s, dA, 0);
       // metade do giro do punho fica no antebraço, para a pele não torcer num ponto só
-      const q0 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(dB.clone().negate(), eixo).normalize(), dB.clone().negate(), eixo)).multiply(rep['ante' + s].al), rel = h.R.clone().multiply(q0.invert()), w = 2 * Math.atan2(rel.x * dB.x + rel.y * dB.y + rel.z * dB.z, rel.w), tv = Math.atan2(Math.sin(w), Math.cos(w)), G0 = this.gira ||= {}, g0 = this.seco || G0[s] === undefined ? tv : G0[s]; let ta = tv + 2 * Math.PI * Math.round((g0 - tv) / (2 * Math.PI)); if (Math.abs(ta) > 4) ta = tv; const tw = G0[s] = g0 + (ta - g0) * (this.seco ? 1 : 0.4); osso('ante' + s, dB, tw * 0.55);
-      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? -.197 : 0.06) : this.fight ? (a.lt < -60 ? .77 : -.24) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
+      const q0 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(dB.clone().negate(), eixo).normalize(), dB.clone().negate(), eixo)).multiply(rep['ante' + s].al), rel = h.R.clone().multiply(q0.invert()), w = 2 * Math.atan2(rel.x * dB.x + rel.y * dB.y + rel.z * dB.z, rel.w), tv = Math.atan2(Math.sin(w), Math.cos(w)), G0 = this.gira ||= {}, g0 = this.seco || G0[s] === undefined ? tv : G0[s]; let ta = tv + 2 * Math.PI * Math.round((g0 - tv) / (2 * Math.PI)); if (Math.abs(ta) > 4) ta = tv; const tw = G0[s] = g0 + (ta - g0) * (this.seco ? 1 : 0.4); osso('ante' + s, dB, tw * (this.r43 ? .48 : .55));
+      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? (this.r43 ? -.065 : -.197) : 0.06) : this.fight ? (a.lt < -60 ? .77 : -.24) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
     }
   }
   prepararCabelo() {
@@ -337,7 +336,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       // A luz azul da arena tingia a face inferior da franja. Preservar ali
       // o castanho da textura sem acender a raiz e as pontas por igual.
       const m = cabelo.material;
-      if (m?.map) {
+      if (m?.map && !this.r43) {
         m.emissiveMap = m.map;
         m.emissive.setRGB(1, .67, .48);
         m.emissiveIntensity = .18;

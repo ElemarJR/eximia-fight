@@ -24,6 +24,7 @@ test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async 
   assert.deepEqual(root.getDefaultScene().getExtras(), {
     variante: 'fight',
     revisao: 'R43',
+    luz: 'Cycles',
     blendSha256: 'e9a98a024d4518461eb225e63014262d53422fbd604d51aa1abd08e4ba325a2a',
   });
   const malhas = root.listNodes().filter((n) => n.getMesh());
@@ -45,6 +46,12 @@ test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async 
         assert.ok(t.getAttribute(c).getArray().every(Number.isFinite));
     if (mesh.getName() === 'cabeca')
       assert.deepEqual(alvo, ['neutro', 'defesa', 'janelas', 'susto', 'choque', 'piscar', 'perfil']);
+    if (mesh.getName() === 'cabelo') {
+      assert.ok(p.getMaterial().getBaseColorTexture()?.getImage()?.length);
+      const uv = p.getAttribute('TEXCOORD_0');
+      assert.equal(uv.getCount(), p.getAttribute('POSITION').getCount());
+      assert.ok(uv.getArray().every(Number.isFinite));
+    }
     if (mesh.getName() === 'cabelo')
       assert.deepEqual(alvo, ['arrepio', 'defesa', 'janelas', 'susto', 'perfil']);
   }
@@ -76,4 +83,32 @@ test('Carregar, Defender, Janelas e Choque acionam os alvos da R43', () => {
     if (esperado !== 'choque')
       assert.equal(p.mechas.morphTargetInfluences[p.mechas.morphTargetDictionary[esperado]], valor);
   }
+});
+
+import * as THREE from 'three';
+import { notebookAnimado } from '../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
+test('a tampa fecha em paralelo e o notebook da R43 mantém o teclado e as portas', () => {
+  const scene = new THREE.Group();
+  const base = new THREE.Group(),
+    tampa = new THREE.Group();
+  base.name = 'laptop';
+  tampa.name = 'tampa';
+  scene.add(base);
+  base.add(tampa);
+  const fechado = new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(0, 0, 1),
+    THREE.MathUtils.degToRad(88),
+  );
+  const curva = new THREE.QuaternionKeyframeTrack(
+    'tampa.quaternion',
+    [0, 1],
+    [0, 0, 0, 1, ...fechado.toArray()],
+  );
+  const animations = [new THREE.AnimationClip('Defender', 1, [curva])];
+  notebookAnimado(THREE, { scene, animations });
+  assert.equal(base.getObjectByName('Teclado').count, 60);
+  assert.equal(base.getObjectByName('Portas').count, 6);
+  assert.ok(tampa.getObjectByName('Vidro'));
+  const q = new THREE.Quaternion().fromArray(curva.values, 4);
+  assert.ok(Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(q).y) < 1e-5);
 });

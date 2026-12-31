@@ -44,15 +44,9 @@ npm run build -- original  # comparação local em modelos/original/jogar/
 
 A publicação carrega somente os arquivos de `modelo/fight/` das revisões fixadas nos submódulos. A montagem Original é separada. O cache considera a variante, o conteúdo do GLB, o simplificador e suas dependências. As regras de combate são as mesmas.
 
-O Fernandinho usa [a malha da arena R43](https://github.com/ElemarJR/fernandinho-3d/tree/ef8fa56e57eb36fba636e75e77ab838bbece2781/modelo/fight/r43). A R34 continua no catálogo de animações. A R43 leva para o jogo as malhas reduzidas, a armadura de 54 ossos e as expressões. O jogo calcula o movimento, a posição do notebook e o contato das mãos. A câmera e a luz da arena diferem das oito imagens do Blender.
+O Fernandinho usa a [malha animada da R43](https://github.com/ElemarJR/fernandinho-3d/tree/de14f4c74c5afa98045c20c7a5531869e3d9491f/modelo/fight/r43). O GLB contém a armadura de 54 ossos, as expressões e a textura das mechas. A iluminação calculada no Cycles acompanha os vértices. A arena adiciona luz ambiente e efeitos de impacto. A câmera e os gestos do jogo variam em relação às oito imagens do Blender. A versão R34 continua disponível no catálogo.
 
-Para regenerar o GLB, use o [Blender de origem](https://github.com/ElemarJR/fernandinho-3d/tree/6e95849f88721df4bed1992fec180dccb81d250c/modelo/r43) e as versões de bpy, NumPy e SciPy de `requirements.txt` daquela pasta. A conversão independe dos GLBs anteriores.
-
-```sh
-python3 tools/extrair-r43.py /caminho/fernandinho-r43.blend modelos/extracao
-node tools/arena-r43.mjs modelos/extracao modelos/fernandinho-r43.glb
-cmp modelos/fernandinho-r43.glb personagens/fernandinho-3d/modelo/fight/r43/fernandinho.glb
-```
+Siga as [instruções de exportação](personagens/fernandinho-3d/modelo/fight/r43/estudio/README.md) para regenerar o GLB a partir do Blender e comparar com `personagens/fernandinho-3d/modelo/fight/r43/animado.glb`. O site do personagem e o jogo usam a mesma construção do [notebook](personagens/fernandinho-3d/modelo/fight/r43/notebook.js). A partida calcula o contato das mãos e desenha a tela em tempo real.
 
 O teste da arena confere o SHA-256 do Blender registrado no GLB e exige que o HTML incorpore o arquivo do submódulo byte a byte. Para trocar a revisão, publique o GLB no personagem, atualize o submódulo e o hash esperado no teste, rode `npm run build` e depois `npm test`.
 

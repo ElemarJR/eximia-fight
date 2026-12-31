@@ -9,7 +9,7 @@ export function variante(nome = 'fight') {
 
 export function fonte(nome, versao = 'fight') {
   if (nome === 'fernandinho' && versao === 'fight') {
-    return 'personagens/fernandinho-3d/modelo/fight/r43/fernandinho.glb';
+    return 'personagens/fernandinho-3d/modelo/fight/r43/animado.glb';
   }
   const pasta = variante(versao) === 'fight' ? 'fight/' : '';
   return `personagens/${nome}-3d/modelo/${pasta}${nome}_jogo.glb`;
@@ -30,7 +30,7 @@ export function modelos(versao) {
       const glb = fs.readFileSync(de);
       const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
       const info = json.scenes[json.scene].extras;
-      if (info?.variante !== 'fight' || info.revisao !== 'R43' || !info.blendSha256) {
+      if (info?.variante !== 'fight' || info.revisao !== 'R43' || info.luz !== 'Cycles' || !info.blendSha256) {
         throw Error('Fernandinho Fight exige o GLB R43 da arena. Atualize os submódulos.');
       }
       fs.writeFileSync(pasta + '/fernandinho.glb', glb);
