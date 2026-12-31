@@ -1,13 +1,14 @@
 // Cena de abertura da primeira luta, refeita a partir dos primeiros 3 segundos do vídeo de referência:
 // alto da treliça, mergulho por trás dela, laptop abrindo em riscos ciano, arrancada do Elemarzinho vista por trás.
 import * as T from 'three';
-import { P } from './boneco.js'; import { brilho } from './texturas.js';
-export const DURA = 3.5, TEMPOS = { mergulho: 0.8, lado: 1.4, abre: 1.75, corte: 2.5, arranca: 2.85 };
+import { P } from './boneco.js'; import { brilho } from './texturas.js'; import { RUIDO, VIDRO } from './fx/comum.js';
+export const DURA = 3.72, TEMPOS = { mergulho: 0.8, lado: 1.4, abre: 1.75, corte: 2.5, arranca: 2.85, risca: 3.2 };
 const sv = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); }, V = (x, y, z) => new T.Vector3(x, y, z), faixa = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 const mix = (a, b, k) => { const r = {}; for (const i in a) r[i] = a[i] + (b[i] - a[i]) * k; return r; };
 const XE = 6.05, XF = 9.95; // no círculo, perto um do outro; no corte, cada um já está no lugar da luta
 // sons da cena, por instante
 export const SONS = [[0.62, 'voo'], [0.95, 'giro'], [TEMPOS.abre + 0.1, 'abre'], [TEMPOS.arranca, 'arranca']];
+const RISCA = { bD: 48, aD: 6, mk: -40 }; // braço esticado para a frente e para baixo, com a ponta no chão
 export class Abertura {
   constructor(cena) {
     const g = this.g = new T.Group(); g.visible = false; cena.add(g); const ferro = new T.MeshStandardMaterial({ color: 0x0b0c1c, roughness: 0.55, metalness: 0.6 }), L = 0.36, torre = new T.Group(); torre.position.set(12.3, 0, 7.6); torre.rotation.y = 0.5; g.add(torre);
@@ -22,6 +23,8 @@ export class Abertura {
     this.poca = new T.Mesh(new T.PlaneGeometry(11, 8.4), new T.MeshBasicMaterial({ map: brilho(), color: new T.Color(0xffa850), transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending })); this.poca.rotation.x = -Math.PI / 2; this.poca.position.set(8, 0.02, -0.2); g.add(this.poca);
     // luminária pendente, do outro lado do quadro
     const lu = this.lum = new T.Group(); lu.position.set(14.2, 9.6, 1.6); const cu = new T.Mesh(new T.CylinderGeometry(0.1, 0.62, 0.72, 28, 1, true), new T.MeshStandardMaterial({ color: 0x0a0b18, side: T.DoubleSide, roughness: 0.4 })), bu = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), lente), fi = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 4, 6), ferro); bu.position.y = -0.24; fi.position.y = 2.3; lu.add(cu, bu, fi); g.add(lu);
+    // tinta derretida que o marcador deixa no chão: sai da ponta e passa por baixo da câmera
+    this.tinta = new T.Mesh(new T.PlaneGeometry(1, 1, 24, 1), new T.ShaderMaterial({ ...VIDRO, uniforms: { t: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=vec2(1.-uv.x,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float t,k;${RUIDO}void main(){float y=abs(u.y*2.-1.),h=smoothstep(0.,.10,u.x),n=fbm(vec2(u.x*9.+t*9.,u.y*4.)),f=ns(vec2(u.x*5.+t*13.,u.y*26.));y/=mix(.25,1.,h);float b=smoothstep(1.,.45,y+(n-.5)*.7),c=smoothstep(.8,.15,y+(f-.5)*.5),q=smoothstep(.5,.0,y+(n-.5)*.4);vec3 z=vec3(1.,.34,.02)*b*.8+vec3(1.,.62,.04)*c*.8+vec3(.9,.8,.42)*q*(.35+.65*f)*mix(1.5,.75,h);float a=1.35*k*smoothstep(1.,.8,u.x);gl_FragColor=vec4(z*a,clamp(max(z.r,z.g)*a,0.,1.));}` })); this.tinta.rotation.x = -Math.PI / 2; this.tinta.frustumCulled = false; this.tinta.renderOrder = 6; this.tinta.visible = false; g.add(this.tinta);
     // riscos ciano em volta do Fernandinho
     const mr = this.mr = new T.ShaderMaterial({ uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, // pincelada: engrossa no meio e some nas pontas
       vertexShader: 'varying float u;void main(){u=uv.x;float g=pow(max(1e-4,sin(3.14159*u)),.7);vec3 c=position;c+=normal*.02*g-normal*.015;gl_Position=projectionMatrix*modelViewMatrix*vec4(c,1.);}',
@@ -43,11 +46,11 @@ export class Abertura {
       const k = sv(faixa(t, M.mergulho - 0.25, M.lado)), lento = t * 0.35, d = 6.25 * Math.max(1, 1.62 / as), a = V(15.6 - lento, 13.2 - lento * 0.8, 8.4), m = V(16.4, 5.2, 11.6), b = V(8 - 0.12 * faixa(t, M.lado, M.corte), 1.22, d + 0.2 - 0.35 * faixa(t, M.lado, M.corte)), u = 1 - k;
       R.cam.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(m, 2 * u * k).addScaledVector(b, k * k); R.alvo.set(8.1 - 0.1 * k, 0.2 + 1.08 * k, 0.6 * u); R.fov = 33 - 3 * k; R.quente = 1 - sv(faixa(t, M.mergulho, M.lado - 0.1));
     } else { // atrás do Elemarzinho, câmera baixa: ele se agacha e arranca
-      const q = t - M.corte, ar = faixa(t, M.arranca, DURA), an = 2.6 * ar * ar; R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre = { ...corre, inc: -24 }, { ...corre, pD: -52, cD: -92, pE: 84, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
-      R.cam.set(4 - 1.36 + an * 0.98, 0.46 + 0.05 * ar, 1.36 - 0.08 * ar); R.alvo.set(9.4 + an * 0.5, 1.75 - 0.3 * ar, -2.5); R.fov = 54 + 8 * ar; R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
+      const q = t - M.corte, ar = Math.max(0, (t - M.arranca) / 0.65), an = 2.6 * (ar < 1 ? ar * ar : 2 * ar - 1), ri = sv(faixa(t, M.risca - 0.14, M.risca)); R.e.x = 4 + an; R.pe = q < 0.12 ? calmoE : t < M.arranca ? baixo : mix(corre = { ...corre, inc: -24 }, { ...corre, pD: -52, cD: -92, pE: 84, cE: -70, bE: -30, bD: -40 }, 0.5 + 0.5 * Math.sin((t - M.arranca) * 17)); if (ri > 0) R.pe = { ...R.pe, tr: 62 + 6 * ri, bD: R.pe.bD + (RISCA.bD - R.pe.bD) * ri, aD: R.pe.aD + (RISCA.aD - R.pe.aD) * ri, mk: R.pe.mk + (RISCA.mk - R.pe.mk) * ri }; R.tinta = sv(faixa(t, M.risca - 0.03, M.risca + 0.08)); R.alcance = 5.5 * faixa(t, M.risca - 0.03, M.risca + 0.14); R.vel = sv(faixa(t, M.arranca - 0.04, M.arranca + 0.15)); R.pf = aberto; R.luz = 1;
+      R.cam.set(4 - 1.36 + an * 0.98, 0.46 + 0.05 * Math.min(1, ar) + 0.16 * ri, 1.36 - 0.08 * Math.min(1, ar) + 0.1 * ri); R.alvo.set(9.4 + an * 0.5, 1.75 - 0.3 * Math.min(1, ar) - 0.35 * ri, -2.5); R.fov = 54 + 8 * Math.min(1, ar); R.lado = 1; R.caraE = q < 0.12 ? 'briga' : t < M.arranca ? 'forca' : 'grito'; R.tr = R.vel * 0.03;
     }
     return R;
   }
-  mostrar(R, t, tempo) { this.g.visible = true; this.g.children.forEach((o) => { if (!this.riscos.includes(o)) o.visible = !R.lado; }); this.lum.rotation.z = Math.sin(tempo * 1.3) * 0.03; this.mr.uniforms.k.value = R.risco || 0; const q = R.quente || 0; this.feixe.uniforms.k.value = q; this.poca.material.opacity = 0.6 * q; for (const o of this.riscos) { o.visible = R.risco > 0.01; o.position.set(R.f.x, o.userData.y, 0); o.rotation.set(Math.PI / 2 + 0.16 * Math.sin(o.userData.v), 0.12, t * o.userData.v); } }
+  mostrar(R, t, tempo, ponta) { this.g.visible = true; this.g.children.forEach((o) => { if (!this.riscos.includes(o)) o.visible = !R.lado; }); const ti = this.tinta; ti.visible = R.tinta > 0.01 && !!ponta; if (ti.visible) { const c = Math.max(0.1, R.alcance); ti.scale.set(c, 0.5, 1); ti.position.set(ponta.x - c / 2 + 0.05, 0.025, ponta.z); ti.material.uniforms.t.value = tempo; ti.material.uniforms.k.value = R.tinta; } this.lum.rotation.z = Math.sin(tempo * 1.3) * 0.03; this.mr.uniforms.k.value = R.risco || 0; const q = R.quente || 0; this.feixe.uniforms.k.value = q; this.poca.material.opacity = 0.6 * q; for (const o of this.riscos) { o.visible = R.risco > 0.01; o.position.set(R.f.x, o.userData.y, 0); o.rotation.set(Math.PI / 2 + 0.16 * Math.sin(o.userData.v), 0.12, t * o.userData.v); } }
   esconder() { this.g.visible = false; }
 }

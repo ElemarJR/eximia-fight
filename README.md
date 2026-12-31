@@ -60,7 +60,7 @@ Para atualizar o catálogo de animações, use Python com NumPy, Playwright e Ch
 - [x] **O Elemarzinho de verdade.** Modelo em 3D com rosto, expressão e movimentos próprios.
 - [x] **O Fernandinho de verdade.** O mesmo para ele, com o laptop nas mãos.
 - [x] **Os dois lados.** Dá para jogar de Fernandinho, com tutorial próprio, contra um Elemarzinho que luta sozinho em três níveis.
-- [ ] **Mais perto do vídeo.** Quadros desenhados, câmera que gira, chutes, passos com peso, menus, telão e o rosto novo do Fernandinho já entraram. Faltam fogo e raio com mais luz e quem apanha sentir o golpe. O que falta está nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
+- [ ] **Mais perto do vídeo.** Quadros desenhados, câmera que gira, chutes, passos com peso, menus, telão, o rosto novo do Fernandinho, a luz da arena, o raio com núcleo claro e a reação de quem apanha já entraram. O que falta está nas [issues](https://github.com/ElemarJR/eximia-fight/issues).
 - [ ] **Em breve: Gabrielzinho, o arquiteto furioso!** O [modelo em 3D](https://github.com/ElemarJR/gabrielzinho-3d) está pronto e se mexe. Faltam os golpes próprios e a entrada na luta.
 - [ ] **Adversários mais espertos.** Ler melhor o salto e o mergulho, e acertar a dificuldade dos dois com gente jogando.
 - [ ] **Vozes e celular.** Interjeições gravadas pelos dois e jogo fluido em telefones comuns.
