@@ -30,6 +30,7 @@ const RESPOSTA = { e: {
   chute: ['O chute', (k) => `Segure ${k('defender')} e responda com ${k('marcar')}.`, ['rasteira']],
   voadora: ['O chute no ar', (k) => `Quando ele saltar, segure ${k('defender')}.`],
   pontoFinal: ['O mergulho', (k) => `Quando ele saltar, segure ${k('defender')}. Com o laptop travado, saia de baixo.`],
+  parede: ['O desenho', (k) => `Parede, rampa e degraus derrubam quem está na frente. Quando ele começar a desenhar, acerte antes com ${k('riscar')}, ou segure ${k('defender')}.`, ['rampa', 'degrau']],
 } };
 const AULA = { e: 'aula', f: 'aulaF' };
 const NOME_ROUND = ['Diagnóstico', 'Proposta', 'Entrega'];

@@ -32,7 +32,7 @@ export class Fernandinho {
   }
   receio(k) { return (this.n.aprende || 0) * (this.trauma[k] || 0); }
   // Só o que aparece na tela.
-  fotografar(l) { const e = l.e; return { x: e.x, y: e.y, est: e.est, t: e.t, golpe: e.golpe, id: e.idGolpe || 0, dir: e.dir, vx: e.est === 'correr' ? e.dir * 7 : e.est === 'rolar' ? e.dx * 60 : e.vx, saltoN: e.saltoN || 0, vida: e.vida, tinta: e.rec, parede: l.parede && { x: l.parede.x, pontos: l.parede.pontos }, rampa: !!l.rampa, degraus: l.degraus ? l.degraus.blocos.length : 0, noChao: !['ar', 'golpeAr', 'mergulho', 'mergulhoPrep', 'queda', 'lancado'].includes(e.est) }; }
+  fotografar(l) { const e = l.e; return { x: e.x, y: e.y, est: e.est, t: e.t, golpe: e.golpe, id: e.idGolpe || 0, dir: e.dir, vx: e.est === 'correr' ? e.dir * 7 : e.est === 'rolar' ? e.dx * 60 : e.vx, saltoN: e.saltoN || 0, vida: e.vida, tinta: e.rec, parede: l.parede && { x: l.parede.x, pontos: l.parede.pontos }, rampa: l.rampa && l.rampa.fase !== 'prep' ? { x: l.rampa.x, dir: l.rampa.dir, ponta: l.rampa.x + l.rampa.dir * l.rampa.cresce } : null, degraus: l.degraus ? l.degraus.blocos.length : 0, noChao: !['ar', 'golpeAr', 'mergulho', 'mergulhoPrep', 'queda', 'lancado'].includes(e.est) }; }
   comando(l) {
     // golpe defendido: ele só sabe depois do atraso, contado em quadros de verdade, com o congelamento do impacto
     this.real = (this.real || 0) + 1; if (l.eventos.some((k) => k.tipo === 'defende' && k.quem === 'e')) this.defendeuEm = this.real;
@@ -95,6 +95,11 @@ export class Fernandinho {
       N.empurra = d < 2.5 ? 0.3 : 0; if (d < 2.6 && guarda) N.empurra += 1.0; if (parede && dp < 1.9) N.empurra = 1.1; N.empurra *= mem('parede') * mem('defesa'); if (aereo) N.empurra *= 0.2; if (ataquePerto) N.empurra *= 0.3;
       N.bicuda = (d < 2.3 && v.noChao ? 0.34 : 0) + (exposto && d < 2.4 ? 0.7 * n.castigo : 0) + (encurralado && d < 2.3 ? 0.35 : 0); if (guarda) N.bicuda *= 0.6; if (ataquePerto) N.bicuda *= 0.35; if (parede && dp < 1.7) N.bicuda = 0.5;
       N.defesa = perto ? 0.42 : 0.02; if (ataquePerto && !exposto) N.defesa += 0.7 + 0.9 * n.perto; if (correndo && d < 3) N.defesa += 0.5 * n.perto; N.defesa *= mem('salto') * mem('golpe'); if (guarda) N.defesa *= 0.3; if (v.degraus && v.y > 0.5 && d < 4.8) { N.defesa += 0.9 * n.perto; N.recuar = 0.5; }
+      // ele está desenhando perto daqui: o desenho derruba, então interrompe ou levanta a guarda
+      const desenha = (v.est === 'paredePrep' || v.est === 'degrauPrep') && d < 2.2 || v.est === 'rampaPrep' && d < 5.5;
+      if (desenha) { N.defesa += 0.6 + 1.2 * n.perto; if (d < 2.1) N.tampada += 1.2 * n.castigo; }
+      // rampa no caminho: é madeira maciça, e o golpe rápido quebra
+      const pr = v.rampa && v.noChao && (v.rampa.ponta - f.x) * (v.x - f.x) >= 0 ? Math.abs(v.rampa.ponta - f.x) : 99; if (pr < 1.5) { N.tampada += 0.9; N.bicuda += 0.3; }
       if (vemPorCima && !(v.est === 'mergulho' && v.y / 0.165 < n.atraso - 2)) { if (this.mergId !== v.saltoN) { this.mergId = v.saltoN; this.mergVe = this.r() < this.chanceMergulho(); } if (f.est === 'defesa') this.mergVe = true; if (this.mergVe) { N.defesa = 2.6 - (mergulho ? 0 : 0.6); N.recuar = 0.9; } else N.defesa = 0.05; }
       N.recuar = (N.recuar || 0) + (encurralado ? 0 : perto ? 0.34 : longe ? 0.04 : 0.34); if (encurralado) N.recuar = 0;
       N.aproximar = parede ? 0.7 * mem('parede') : longe ? 0.1 : 0.1; if (guarda && d > 2.3) N.aproximar += 0.55 * mem('defesa'); if (atrasNoPlacar) { N.aproximar += 0.5; N.recuar *= 0.3; } if (eCanto && d > 3) N.aproximar += 0.2;

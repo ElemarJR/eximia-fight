@@ -42,3 +42,22 @@ test('rolamento atravessa raio rápido', () => { const l = nova(4, 11); const ev
 test('mesma semente e comandos: mesma luta', () => { const roda = () => { const l = new Luta(9), r = criarSorteio(5); let x = vazio(), y = vazio(); for (let i = 0; i < 4000; i++) { if (i % 7 === 0) for (const b in x) { x[b] = r() < 0.2; y[b] = r() < 0.2; } l.passo({ ...x }, { ...y }); if (l.fimRound?.t > 5 && !l.partida.fim) l.proximoRound(); } return JSON.stringify(l.resumo()); }; assert.equal(roda(), roda()); });
 test('sequência não emenda quando é defendida', () => { const l = nova(7.4, 8.6); const ev = rodar(l, 60, (t) => (t % 4 === 0 ? 'riscar' : ''), () => 'defender'); assert.ok(!ev.some((e) => e.tipo === 'golpe' && e.golpe === 'riscar2')); assert.equal(l.f.vida, 1000); });
 test('golpe leve depois de defendido: Fernandinho responde antes', () => { const l = nova(7.4, 8.6); rodar(l, 30, (t) => (t % 2 === 0 ? 'riscar' : ''), (t) => (t < 14 ? 'defender' : t % 2 === 0 ? 'riscar' : '')); assert.equal(l.e.vida, 1000 - D.golpes.tampada.dano); });
+// ---------- o desenho é sólido ----------
+const DES = D.desenho;
+for (const [nome, bot, xf] of [['parede', 'desenhar', 8.7], ['rampa', 'dir desenhar', 10], ['degrau', 'baixo desenhar', 8.4]]) {
+  test(`${nome} desenhada em cima dele derruba e fere uma vez só`, () => { const l = nova(7.5, xf), ev = rodar(l, 70, (t) => (t < 3 ? bot : '')); const a = ev.filter((e) => e.tipo === 'acerto' && e.quem === 'f'); assert.equal(a.length, 1); assert.equal(a[0].golpe, nome); assert.ok(ev.some((e) => e.tipo === 'lancado' && e.quem === 'f')); assert.equal(l.f.vida, 1000 - DES[nome].dano); assert.ok(l.f.x > xf); });
+  test(`${nome}: a defesa segura o dano e a queda`, () => { const l = nova(7.5, xf), ev = rodar(l, 70, (t) => (t < 3 ? bot : ''), () => 'defender'); assert.ok(ev.some((e) => e.tipo === 'defende' && e.quem === 'f')); assert.equal(l.f.vida, 1000); assert.ok(!ev.some((e) => e.tipo === 'lancado')); });
+}
+test('desenho longe dele não fere', () => { for (const bot of ['desenhar', 'dir desenhar', 'baixo desenhar']) { const l = nova(3, 14); rodar(l, 90, (t) => (t < 3 ? bot : '')); assert.equal(l.f.vida, 1000); } });
+test('o Fernandinho não atravessa a rampa pela ponta nem pela base', () => {
+  const l = nova(4, 13); rodar(l, 60, (t) => (t < 3 ? 'dir desenhar' : '')); const r = l.rampa, ponta = r.x + r.comp; assert.equal(r.fase, 'pronta');
+  r.vida = 999; rodar(l, 120, undefined, () => 'esq'); assert.ok(Math.abs(l.f.x - ponta - 0.4) < 0.02, `ponta ${l.f.x}`);
+  l.f.x = l.f.ult = 1; l.e.x = l.e.ult = 15; l.e.y = 0; l.e.chao = null; l.f.dir = 1; rodar(l, 120, undefined, () => 'dir'); assert.ok(l.f.x < r.x + 1 && l.f.x > r.x, `base ${l.f.x}`); assert.equal(l.f.vida, 1000);
+});
+test('golpe e projétil quebram a rampa, e quem está em cima cai', () => {
+  for (const [bot, xf] of [['riscar', 9.9], ['desenhar', 14]]) { const l = nova(4, 14); rodar(l, 60, (t) => (t < 3 ? 'dir desenhar' : '')); assert.ok(l.e.y > 1.9); l.f.x = l.f.ult = xf; const ev = rodar(l, 60, undefined, uma(bot)); assert.ok(ev.some((e) => e.tipo === 'degrausQuebram' && e.que === 'rampa'), bot); assert.equal(l.rampa, null); assert.equal(l.e.y, 0); }
+});
+test('no canto, o desenho não prende o Fernandinho dentro da madeira', () => {
+  for (const bot of ['desenhar', 'dir desenhar', 'baixo desenhar']) for (let xe = 11; xe < 14.8; xe += 0.1) { const l = nova(xe, 15.6); let preso = 0; rodar(l, 160, (t) => (t < 3 ? bot : ''), undefined, (k) => { const s = k.parede ? [k.parede.x - 0.15, k.parede.x + 0.15] : k.degraus?.blocos.length ? [k.degraus.blocos[0].x - 0.4, k.degraus.blocos[0].x + 0.4] : k.rampa && k.rampa.cresce > 0.9 ? [k.rampa.x + 0.9, k.rampa.x + k.rampa.cresce] : null; preso = s && k.f.y < 0.5 && k.f.x + 0.38 > s[0] && k.f.x - 0.38 < s[1] ? preso + 1 : 0; assert.ok(preso < 10, `${bot} ${xe.toFixed(1)}`); return false; }); assert.ok(l.f.x <= 15.6 + 1e-9); }
+});
+test('desenho em quem carrega o raio gigante interrompe a carga', () => { const l = nova(7.5, 8.8), ev = rodar(l, 60, uma('desenhar', 5), uma('tela')); assert.ok(ev.some((e) => e.tipo === 'telaCancela')); assert.equal(l.raio, null); assert.ok(ev.some((e) => e.tipo === 'lancado' && e.quem === 'f')); });

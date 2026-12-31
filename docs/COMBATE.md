@@ -213,7 +213,7 @@ Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os 
 | Preparação | 20 t. O traço dourado aparece no tick 1 e a madeira sobe a partir do tick 8 |
 | Execução | Parede de 2,2 u de altura, a 1,0 u à frente. Dura 360 t ou até perder 3 pontos de resistência |
 | Alcance | Protege quem está atrás de tudo que vem pelo chão |
-| Dano | Nenhum |
+| Dano | 70 e derruba, se o Fernandinho estiver a até 0,8 u de onde a madeira sobe. Uma vez por parede. A defesa segura |
 | Recuperação | 8 t |
 | Custo | 4 de Tinta. Só uma parede por vez; a nova desfaz a antiga |
 | Sucesso | Segura três raios rápidos, ou um raio grande por 36 t. No raio grande ela explode, o raio acaba junto e Elemarzinho desliza 1,5 u sem dano, como em q131–146 |
@@ -234,11 +234,11 @@ Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os 
 | Preparação | 12 t, com o marcador riscando o chão |
 | Execução | A rampa cresce sob os pés: 5 u de comprimento, 2,0 u de altura no fim. Ele sobe a 9 u/s, em 33 t |
 | Alcance | 5 u à frente |
-| Dano | Nenhum |
+| Dano | 60 e derruba quem a ponta alcança enquanto cresce. Uma vez por rampa. A defesa segura |
 | Recuperação | Nenhuma: dá para saltar a qualquer momento |
 | Custo | 3 de Tinta. Dura 240 t. Só uma por vez |
 | Sucesso | Dá altura para o Ponto Final alto, atravessa a barreira de janelas com um salto, se começar entre 3,27 e 5,90 u da janela mais próxima, e tira o jogador da linha do raio rápido |
-| Falha | Perto da borda fica mais curta e mais baixa; com menos de 1,5 u de espaço, não sai e nada é gasto. É vazada: não protege de nada. No topo, ele vira alvo do raio grande. Golpeado na subida, cai e a rampa some |
+| Falha | Perto da borda fica mais curta e mais baixa; com menos de 1,5 u de espaço, não sai e nada é gasto. É maciça para o Fernandinho: ele não atravessa, e um golpe ou o raio rápido a quebram. Quem está em cima cai em pé. O raio grande passa por ela. No topo, ele vira alvo do raio grande. Golpeado na subida, cai e a rampa some |
 
 ### 6.6 Descer a rampa
 
@@ -263,7 +263,7 @@ Nenhum dos três emenda com Riscar nem devolve Tinta. A rasteira só sai com os 
 | Preparação | 14 t por degrau |
 | Execução | Um bloco de 0,6 u sobe sob os pés e leva o lutador junto, avançando 0,8 u. Três degraus: 1,8 u |
 | Alcance | 0,8 u à frente por degrau |
-| Dano | Nenhum |
+| Dano | 30 e derruba quem estiver encostado no bloco que sobe. A defesa segura |
 | Recuperação | Nenhuma se emendar em outro degrau ou salto. 8 t ao parar |
 | Custo | 1 de Tinta por degrau. Dura 240 t. Só uma escada por vez |
 | Sucesso | Com dois degraus, qualquer salto já tem altura para o Ponto Final alto |
@@ -528,7 +528,7 @@ Tempos medidos na simulação, com a melhor execução possível. Uma pessoa gas
 | **Rolamento** | Atravessa | **Perde** no chão | **Perde** | Atravessa | Atravessa |
 | **Salto** | Passa por cima | **Perde**, a menos que cruze por cima dele, saltando a até 3,55 u | **Perde**, exceto na trégua depois de levar a barreira | Passa por cima | Passa por cima |
 | **Salto em arrancada** | Passa por cima | **Perde**, a menos que cruze por cima dele, saltando a até 6,83 u | Passa por cima | Passa por cima | Passa por cima |
-| **Rampa** | Passa por baixo dele | Saindo da altura do raio depois da trava, ou cruzando por cima dele, com a rampa iniciada a até 4,8 u, ou 5,06 u segurando Frente | Passa por cima | Fora de alcance | Fora de alcance |
+| **Rampa** | Quebra a rampa, e ele cai sem dano | Saindo da altura do raio depois da trava, ou cruzando por cima dele, com a rampa iniciada a até 4,8 u, ou 5,06 u segurando Frente | Passa por cima | Quebra a rampa | Quebra a rampa |
 | **Atacar antes** | De perto | Marcar cancela | Apaga janelas | Riscar é mais rápido | Depende do tempo |
 
 As distâncias são medidas entre os dois centros, no instante do comando. A mira acompanha o lugar onde o jogador está ou vai pousar, seja chão, rampa ou degrau. Por isso, saltar no mesmo lugar nunca escapa. No alto da rampa, escapa quem deixa aquela altura depois da trava: descendo, rolando para trás, caindo pela ponta ou saltando para trás de perto. Também escapa quem salta no meio da subida depois da trava, ou cruza por cima dele. Os degraus também escapam da Tela Cheia quando o segundo e o terceiro sobem depois da trava da mira. Custa 3 de Tinta e deixa poucos ticks de margem.

@@ -8,6 +8,7 @@ export const PERFIS = {
   soLeve: { vicio: 1, atraso: 18 }, soMarcar: { vicio: 1, atraso: 18 }, soMergulho: { vicio: 1, atraso: 18 }, soDegrau: { vicio: 1, atraso: 18 }, soRampa: { vicio: 1, atraso: 18 }, soParede: { vicio: 1, atraso: 18 }, soDefesa: { vicio: 1, atraso: 18 }, soFuga: { vicio: 1, atraso: 18 }, soRolar: { vicio: 1, atraso: 18 },
   soChute: { vicio: 1, atraso: 18 }, soRasteira: { vicio: 1, atraso: 18 }, soVoadora: { vicio: 1, atraso: 18 }, soChuteLonge: { vicio: 1, atraso: 18 },
   soDoisRiscos: { vicio: 1, atraso: 18 }, soDoisRiscos3: { vicio: 1, atraso: 18, dedo: 3 }, soDoisRiscos6: { vicio: 1, atraso: 18, dedo: 6 }, soRiscarAr: { vicio: 1, atraso: 18 }, soMarcarLonge: { vicio: 1, atraso: 18 }, soMarcarParado: { vicio: 1, atraso: 18 }, soParedeEspera: { vicio: 1, atraso: 18 },
+  soParedePerto: { vicio: 1, atraso: 18 }, soRampaPerto: { vicio: 1, atraso: 18 }, soDegrauPerto: { vicio: 1, atraso: 18 },
 };
 const SOLO = new Set(['parado', 'andar', 'agachado', 'correr', 'correrPrep']);
 // Robô de tabela: pesos por situação. tools/treinar.mjs procura os pesos que mais vencem.
@@ -109,6 +110,10 @@ export class Robo {
   soDegrau(c, l, e) { if (l.faisca) return this.apara(c, l); const n = l.degraus?.blocos.length || 0; if (e.est === 'ar') c.marcar = this.um && e.t > 11; else if (e.y > 1.1) { c.cima = this.um; if (this.d > 1.6) c[this.fr] = true; } else if (this.d > 5) { c[this.fr] = true; c.correr = true; } else if (e.rec > 1 || n) { c.baixo = true; c.desenhar = this.um; } else c.defender = true; }
   soRampa(c, l, e) { if (l.faisca) return this.apara(c, l); if (e.est === 'ar') c.marcar = this.um && e.t > 13; else if (e.y > 1.2) { c.cima = this.um; if (this.d > 1.5) c[this.fr] = true; } else if (e.rec >= 3) { c[this.fr] = true; c.desenhar = this.um; } else c.defender = true; }
   soParede(c, l, e) { if (!l.parede && e.rec >= 3) c.desenhar = this.um; else if (this.d < 1.7) c.riscar = this.um; else if (this.v.car) { c[this.fr] = true; c.correr = true; } }
+  // só desenha em cima dele, de perto
+  soParedePerto(c) { if (this.d > 1.4) this.corre(c); else c.desenhar = this.um; }
+  soRampaPerto(c, l, e) { if (e.est === 'subir') return; if (e.y > 0.1) { c.baixo = true; return; } if (this.d > 3) return this.corre(c); c[this.fr] = true; c.desenhar = this.um; }
+  soDegrauPerto(c, l, e) { if (e.y > 0.1) { c[this.tr] = true; return; } if (this.d > 1.5) return this.corre(c); c.baixo = true; c.desenhar = this.um; }
   soDefesa(c, l, e) { if (this.d < 1.7 && (this.v.car || this.t % 50 < 12)) c.riscar = this.um; else if (this.v.car) { c[this.fr] = true; c.correr = true; } else c.defender = true; }
   soFuga(c, l, e) { if (l.e.vida <= l.f.vida) { if (this.d > 1.6) { c[this.fr] = true; c.correr = true; } else c.riscar = this.um; } else { if (this.v.proj || (this.v.golpe === 'envio' && this.v.est === 'golpe')) c.cima = this.um; c[this.tr] = true; } }
   soRolar(c, l, e) { if (this.d > 1.7) { if (this.v.proj || this.v.golpe === 'envio') { c.defender = true; c[this.fr] = this.um; } else { c[this.fr] = true; } } else if (this.t % 40 < 24) c.riscar = this.um; else { c.defender = true; c[this.fr] = this.um; } }

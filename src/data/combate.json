@@ -357,6 +357,7 @@
   "comprimento": 5,
   "altura": 2.0,
   "velocidade": 9,
+  "canela": 0.35,
   "duracao": 240,
   "paradaDescida": 6
  },
@@ -368,6 +369,14 @@
   "max": 3,
   "recup": 8,
   "duracao": 240
+ },
+ "desenho": {
+  "folga": 0.25,
+  "janela": 8,
+  "bloqueio": 14,
+  "parede": { "dano": 70, "lanca": 2.4 },
+  "rampa": { "dano": 60, "lanca": 2.0 },
+  "degrau": { "dano": 30, "lanca": 1.8 }
  },
  "faisca": {
   "distancia": 1.4,

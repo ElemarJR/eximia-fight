@@ -214,7 +214,8 @@ export class Luta {
   }
   comecarRampa(l) {
     const esp = l.dir > 0 ? D.arena.largura - D.arena.margem - l.x : l.x - D.arena.margem;
-    const c = Math.min(D.rampa.comprimento, esp); if (c < 1.5) { this.ev('semEspaco'); return false; }
+    // com o Fernandinho na frente, sobra lugar para ele entre a ponta da rampa e a borda
+    const c = Math.min(D.rampa.comprimento, esp - ((this.f.x - l.x) * l.dir > 0 ? D.corpo.largura / 2 : 0)); if (c < 1.5) { this.ev('semEspaco'); return false; }
     if (!this.pagar(l, D.rampa.custo)) return false;
     this.degraus = null; this.rampa = { x: l.x, dir: l.dir, comp: c, cresce: 0, vida: D.rampa.duracao, fase: 'prep' };
     this.mudar(l, 'rampaPrep', { vx: 0 }); this.ev('desenho', { que: 'rampa' }); return true;
@@ -233,7 +234,7 @@ export class Luta {
   }
   concluirDegrau(l) {
     if (!this.degraus) { this.mudar(l, 'queda', { vx: 0, vy: 0, g: 0.0095 }); return; }
-    this.degraus.nasc = this.tick; this.degraus.blocos.push({ x: l.dg.x1, h: l.dg.y1 }); l.x = l.dg.x1; l.y = l.dg.y1; l.chao = 'degrau';
+    this.degraus.nasc = this.tick; this.degraus.blocos.push({ x: l.dg.x1, h: l.dg.y1, nasc: this.tick }); l.x = l.dg.x1; l.y = l.dg.y1; l.chao = 'degrau';
     this.mudar(l, 'parado'); this.ev('degrau', { n: this.degraus.blocos.length });
     if (this.tentarAcao(l)) return; this.mudar(l, 'pouso', { dur: D.degrau.recup, emenda: true });
   }
@@ -268,13 +269,26 @@ export class Luta {
       if (h < 0) { l.chao = null; if (l.y > 0.01) this.mudar(l, 'queda', { vx: 0, vy: 0, g: 0.0095, pousoT: 4, golpe: null }); } else if (l.y - h > 0.35) { l.chao = null; this.mudar(l, 'queda', { vx: l.vx || 0, vy: 0, g: 0.0095, pousoT: 4, golpe: null }); } else l.y = h;
     }
     l.x = lim(l.x, D.arena.margem, D.arena.largura - D.arena.margem);
-    // sólidos para o Fernandinho
-    if (l.id === 'f') {
-      const bater = (x, meia, alt, para) => { const m = T + meia; if (l.y < alt - EPS && Math.abs(l.x - x) < m) { const dentro = Math.abs(l.ult - x) < m - EPS, lado = (dentro && para) || sinal(l.ult - x) || 1, fim = lim(x + lado * m, D.arena.margem, D.arena.largura - D.arena.margem); l.x = dentro ? l.ult + lim(fim - l.ult, -0.24, 0.24) : fim; } };
-      if (this.parede) bater(this.parede.x, D.parede.espessura / 2, D.parede.altura, this.parede.dir);
-      if (this.degraus) for (const b of this.degraus.blocos) bater(b.x, D.degrau.avanco / 2, b.h);
-    }
+    if (l.id === 'f') this.barrar(l);
     l.ult = l.x;
+  }
+  // trecho da rampa mais alto que h, em distância a partir da base; nulo se ela ainda não chega lá
+  trechoRampa(h) { const r = this.rampa; if (!r || r.fase === 'prep') return null; const s = h * D.rampa.comprimento / D.rampa.altura; return s < r.cresce ? [s, r.cresce] : null; }
+  // o que está desenhado é sólido para o Fernandinho
+  barrar(l) {
+    const T = D.corpo.largura / 2, p = this.parede, r = this.rampa, k = this.trechoRampa(D.rampa.canela);
+    if (p && l.y < D.parede.altura - EPS) this.expulsar(l, p.x - D.parede.espessura / 2, p.x + D.parede.espessura / 2, p.dir);
+    // os degraus encostam um no outro: valem como um bloco só, senão um empurra para dentro do outro
+    const b = this.degraus?.blocos.filter((q) => l.y < q.h - EPS); if (b?.length) this.expulsar(l, Math.min(...b.map((q) => q.x)) - D.degrau.avanco / 2, Math.max(...b.map((q) => q.x)) + D.degrau.avanco / 2);
+    // a ponta da rampa é um muro; do lado baixo ele para onde ela passa da canela
+    if (k) { const s = (l.x - r.x) * r.dir, a = r.x + r.dir * k[0], c = r.x + r.dir * k[1]; if (l.y < Math.min(k[1], s + T) * D.rampa.altura / D.rampa.comprimento - EPS) this.expulsar(l, Math.min(a, c), Math.max(a, c), r.fase === 'cresce' ? r.dir : 0); }
+  }
+  // quem vem de fora para na face; quem ficou dentro sai aos poucos, para o lado pedido ou o mais perto, desde que caiba
+  expulsar(l, a, b, lado) {
+    const T = D.corpo.largura / 2, m = D.arena.margem, M = D.arena.largura - m; if (l.x + T <= a || l.x - T >= b) return;
+    const dentro = l.ult + T > a + EPS && l.ult - T < b - EPS; let s = (dentro && lado) || sinal(l.ult - (a + b) / 2) || 1;
+    if (s > 0 ? b + T > M + EPS : a - T < m - EPS) s = -s;
+    const fim = lim(s > 0 ? b + T : a - T, m, M); l.x = dentro ? l.ult + lim(fim - l.ult, -0.24, 0.24) : fim;
   }
   quisRolarAntes(l) { if (l.id !== 'e') return false; const t = l.mem.defender; return this.quisRolar(l) || (this.relogioReal - t <= D.queda.janelaRolar && (this.eixo(l) === -l.dir || l.memX.defender === -l.dir)); }
   voar(l, g) {
@@ -329,6 +343,23 @@ export class Luta {
     if (porEmpurrao) { const e = this.e, s = (p.x - e.x) * p.dir; if ((p.x - e.x) * (this.f.x - p.x) > 0 && s > -0.2 && s - D.corpo.largura / 2 <= D.parede.estilhacoAlcance && e.y < D.parede.altura && !this.ehIntocavel(e)) this.ferir(e, D.parede.estilhaco, { atordoa: 18, peso: 'leve', dx: 0.3 * sinal(e.x - p.x), nome: 'estilhaço' }); }
   }
 
+  // o que o Elemarzinho desenha bate no Fernandinho enquanto nasce: derruba e tira vida, uma vez por desenho
+  contatoDesenho() {
+    const f = this.f, G = D.desenho, T = D.corpo.largura / 2; if (this.faisca || this.ehIntocavel(f)) return;
+    const novo = (o) => o && !o.bateu && this.tick - o.nasc <= G.janela, p = this.parede, r = this.rampa;
+    if (novo(p) && f.y < D.parede.altura && Math.abs(f.x - p.x) < T + D.parede.espessura / 2 + G.folga) return this.baterDesenho(p, 'parede', p.dir, G.parede.lanca);
+    if (r && !r.bateu && (r.fase === 'cresce' || (r.fase === 'pronta' && this.tick - r.nasc <= 1)) && r.cresce > 0) {
+      const s = (f.x - r.x) * r.dir; // ele é jogado para além da ponta, para não cair dentro da madeira
+      if (s > 0 && s - T < r.cresce + G.folga && f.y < r.cresce * D.rampa.altura / D.rampa.comprimento + G.folga) return this.baterDesenho(r, 'rampa', r.dir, Math.max(G.rampa.lanca, r.comp - s + T + 0.5));
+    }
+    const b = this.degraus?.blocos.find((k) => novo(k) && f.y < k.h && Math.abs(f.x - k.x) < T + D.degrau.avanco / 2 + G.folga); if (b) this.baterDesenho(b, 'degrau', sinal(f.x - b.x), G.degrau.lanca);
+  }
+  baterDesenho(o, nome, dir, lanca) {
+    const f = this.f, g = D.desenho; o.bateu = true; this.ev('desenhoBate', { que: nome, x: f.x, y: f.y });
+    if ((f.est === 'defesa' && f.t >= D.defesa.prep || f.est === 'bloqueado') && f.dir === -dir) return this.defender(f, { x: f.x - dir }, { bloqueio: g.bloqueio, peso: 'leve' }, nome);
+    this.ferir(f, g[nome].dano, { derruba: true, desenho: true, lanca, dirL: dir, peso: 'forte', nome });
+  }
+
   // ---------- contatos ----------
   caixaGolpe(l) {
     if (l.est === 'golpe' || l.est === 'golpeAr') { const g = D.golpes[l.golpe], p = l.est === 'golpe' ? l.prepGolpe : g.prep; if (!g.alcance || l.t < p || l.t >= p + g.exec) return null; return { x0: l.dir > 0 ? l.x : l.x - g.alcance, x1: l.dir > 0 ? l.x + g.alcance : l.x, y0: l.y + g.y0, y1: l.y + g.y1, g }; }
@@ -353,12 +384,15 @@ export class Luta {
       if (this.parede && l.est === 'mergulho' && l.y < D.parede.altura && (this.parede.x - l.x) * (o.x - this.parede.x) > 0) continue;
       if (this.degraus && l.id === 'f' && !l.acertou) { const b = this.degraus.blocos.find((k) => c.x0 < k.x + 0.4 && c.x1 > k.x - 0.4 && c.y0 < k.h); if (b) { l.acertou = 'corpo'; if (l.daFaisca) this.faisca = null; this.ev('degrausQuebram', { x: b.x }); this.desfazer('degraus'); continue; } }
       if (this.toca(c, this.corpo(o))) { if (this.ehIntocavel(o)) { this.limite(o, 'g' + l.idGolpe, 0); continue; } pend.push([l, o, c.g, l.golpe, l.est === 'mergulho']); }
+      else if (l.id === 'f' && this.golpeNaRampa(c)) { l.acertou = 'corpo'; if (l.daFaisca) this.faisca = null; this.quebrarRampa(l.x + l.dir * 0.9); }
       else if (o.id === 'e' && this.noAr(o)) { const b = this.corpo(o); if (c.x0 < b.x1 && c.x1 > b.x0 && c.y1 <= b.y0 + EPS) this.limite(o, 'g' + l.idGolpe, c.y1); }
     }
     for (const l of [this.e]) if (l.apagou && l.apagou !== l.idGolpe) l.apagou = 0;
     for (const [l, o, g, nome, merg] of pend) this.acertar(l, o, g, nome, merg);
-    this.contatoProjetil(); this.contatoRaio(); this.contatoAbas();
+    this.contatoProjetil(); this.contatoRaio(); this.contatoAbas(); this.contatoDesenho();
   }
+  golpeNaRampa(c) { const k = this.trechoRampa(c.y0), r = this.rampa; if (!k) return false; const a = r.x + r.dir * k[0], b = r.x + r.dir * k[1]; return c.x0 < Math.max(a, b) && c.x1 > Math.min(a, b); }
+  quebrarRampa(x) { this.ev('degrausQuebram', { x, que: 'rampa' }); this.desfazer('rampa'); }
   limite(o, id, topo) {
     if (o.id !== 'e' || this.vistos[id]) return; let n = 0;
     if (o.est === 'rolar' && !o.rolarTudo) n = o.t - D.rolamento.invIni; else if (o.est === 'ar') { const h = o.historiaY; for (let i = h.length - 1; i >= 0 && h[i] >= topo - EPS; i--) n++; } else return;
@@ -405,7 +439,7 @@ export class Luta {
     this.congelado = Math.max(this.congelado, D.congela[h.peso === 'forte' ? 'forte' : 'leve']);
     if (o.id === 'e') { if (['subir', 'rampaPrep', 'descer'].includes(o.est) || o.chao === 'rampa') { this.rampa = null; this.ev('desfeito', { que: 'rampa' }); } if (o.est === 'degrauPrep' || o.chao === 'degrau') { this.degraus = null; this.ev('desfeito', { que: 'degraus' }); } if (o.est === 'paredePrep') this.ev('desfeito', { que: 'desenho' }); o.chao = null; }
     if (o.id === 'f' && o.est === 'tela' && o.t < D.golpes.tela.prep && !h.derrubaSempre) {
-      o.danoCarga += dano; if (o.danoCarga < D.golpes.tela.cancela) return; this.ev('telaCancela'); this.travar(o, D.carregando.sobrecarga);
+      o.danoCarga += dano; if (o.danoCarga < D.golpes.tela.cancela && !h.desenho) return; this.ev('telaCancela'); this.travar(o, D.carregando.sobrecarga);
     }
     if (o.id === 'f' && o.est === 'tela' && o.t >= D.golpes.tela.prep) { this.raio = null; o.fimRaioT = undefined; if (!o.carregando) this.travar(o, D.carregando.tela); }
     if (h.nome === 'abas') o.semAbas = this.tick + (h.atordoa || 0) + D.golpes.abas.tregua;
@@ -423,6 +457,7 @@ export class Luta {
     if (this.parede) { const m = D.parede.espessura / 2; if (cruza(this.parede.x - m, this.parede.x + m)) cand.push([(this.parede.x - m * p.dir), 'parede']); }
     if (this.abas) { const j = this.abas.lista.find((k) => cruza(k.x - 0.15, k.x + 0.15)); if (j) cand.push([j.x, 'abas']); }
     if (this.degraus) { const b = this.degraus.blocos.find((k) => k.h > g.y0 && cruza(k.x - 0.4, k.x + 0.4)); if (b) cand.push([b.x - 0.4 * p.dir, 'degraus']); }
+    const kr = this.trechoRampa(g.y0); if (kr) { const r = this.rampa, a = r.x + r.dir * kr[0], b = r.x + r.dir * kr[1]; if (cruza(Math.min(a, b), Math.max(a, b))) cand.push([r.dir === p.dir ? a : b, 'rampa']); }
     // quem está atrás de uma parede que o raio ainda não cruzou está coberto, mesmo encostado nela
     const pa = this.parede, coberto = pa && (pa.x - p0) * p.dir > -D.parede.espessura / 2 && (e.x - pa.x) * p.dir > 0;
     const c = this.corpo(e); if (!coberto && cruza(c.x0, c.x1)) { if (g.y0 < c.y1 && g.y1 > c.y0 + EPS) cand.push([p.dir > 0 ? c.x0 : c.x1, this.ehIntocavel(e) ? 'passa' : 'corpo']); else if (c.y0 >= g.y1 - EPS && this.noAr(e)) this.limite(e, 'p' + p.id, g.y1); }
@@ -431,6 +466,7 @@ export class Luta {
       if (que === 'passa') { this.limite(e, 'p' + p.id, g.y1); continue; }
       if (que === 'parede') { this.parede.pontos -= g.parede; this.ev('paredeBate', { x: this.parede.x, pontos: this.parede.pontos }); if (this.parede.pontos <= 0) this.quebrarParede(false); fim = que; }
       else if (que === 'abas') fim = que;
+      else if (que === 'rampa') { this.quebrarRampa(p.x); fim = que; }
       else if (que === 'degraus') { this.ev('degrausQuebram', { x: p.x }); this.desfazer('degraus'); fim = que; }
       else {
         fim = 'corpo'; const defende = (e.est === 'defesa' && e.t >= D.defesa.prep || e.est === 'bloqueado') && p.dir === -e.dir;
