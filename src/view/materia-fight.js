@@ -6,7 +6,7 @@ import { luzDosFios } from '../../personagens/fernandinho-3d/modelo/fight/r43/fi
 // luz: quanto da arena entra. piso: luz mínima. ganho: exposição final. contra: força do recorte azul nas bordas
 const TIPOS = {
   pele: { luz: 0.62, piso: 0.36, ganho: 1.0, contra: 0.2, aspereza: 0.55 },
-  cabelo: { luz: 0.95, piso: 0.24, ganho: 1.0, contra: 0.12, aspereza: 0.5 },
+  cabelo: { luz: 0.95, piso: 0.4, ganho: 1.0, contra: 0.12, aspereza: 0.5 },
   polo: { luz: 0.95, piso: 0.3, ganho: 1.0, contra: 0.26, aspereza: 0.85 },
   calca: { luz: 0.8, piso: 0.3, ganho: 1.0, contra: 0.16, aspereza: 0.9 },
   tenis: { luz: 0.7, piso: 0.32, ganho: 0.98, contra: 0.16, aspereza: 0.6 },

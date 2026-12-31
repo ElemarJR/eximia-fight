@@ -183,6 +183,18 @@ test('o atlas das mechas da R44 não tem cor de pele', async () => {
   const antes = await rosado(caminho.replace('r44', 'r43')), depois = await rosado(caminho);
   assert.ok(antes > 2e-4 && depois < antes / 20, `rosado: ${antes} na R43, ${depois} na R44`);
 });
+test('os pontos neutros do atlas da R44 continuam sem cor', async () => {
+  // Os fios do arrepio, o rosto e a roupa da escultura têm a cor nos vértices e leem estes pontos nas três leituras
+  const { default: sharp } = await import('sharp');
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const textura = (await io.read(caminho)).getRoot().listTextures().find((t) => t.getName() === 'Fibras');
+  const { data, info } = await sharp(textura.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (const [x, y, tom] of [[0, 0, 255], [0, 2048, 255], [2048, 0, 255], [1024, 14, 229], [1024, 2062, 229], [2062, 1023, 229]]) {
+    const i = 3 * (y * info.width + x);
+    for (let j = 0; j < 3; j++) assert.ok(Math.abs(data[i + j] - tom) < 5, `${x},${y}: ${[...data.subarray(i, i + 3)]}`);
+  }
+});
 test('no susto da R44 o lado de dentro das sobrancelhas fica mais alto que o de fora', async () => {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
