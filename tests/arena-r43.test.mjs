@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { fonte } from '../tools/variantes.mjs';
+
+const caminho = fonte('fernandinho', 'fight');
+test('o jogo distribuído incorpora o GLB da arena fixado no submódulo', () => {
+  const glb = readFileSync(caminho);
+  const html = readFileSync('jogar/index.html', 'utf8');
+  assert.ok(
+    html.includes('f:"' + glb.toString('base64') + '"'),
+    'Execute npm run build com os submódulos atualizados',
+  );
+});
+test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async () => {
+  await MeshoptDecoder.ready;
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const root = (await io.read(caminho)).getRoot();
+  assert.deepEqual(root.getDefaultScene().getExtras(), {
+    variante: 'fight',
+    revisao: 'R43',
+    blendSha256: 'e9a98a024d4518461eb225e63014262d53422fbd604d51aa1abd08e4ba325a2a',
+  });
+  const malhas = root.listNodes().filter((n) => n.getMesh());
+  assert.equal(malhas.length, 11);
+  for (const n of malhas) {
+    assert.equal(n.getSkin().listJoints().length, 54);
+    const mesh = n.getMesh();
+    const alvo = mesh.getExtras().targetNames;
+    const p = mesh.listPrimitives()[0];
+    assert.equal(p.getMaterial().getName(), mesh.getName() + 'R43');
+    const pesos = p.getAttribute('WEIGHTS_0'),
+      v = [];
+    for (let i = 0; i < pesos.getCount(); i++) {
+      pesos.getElement(i, v);
+      assert.ok(Math.abs(v.reduce((a, b) => a + b, 0) - 1) < 0.01);
+    }
+    for (const t of [p, ...p.listTargets()])
+      for (const c of ['POSITION', 'NORMAL', 'COLOR_0'])
+        assert.ok(t.getAttribute(c).getArray().every(Number.isFinite));
+    if (mesh.getName() === 'cabeca')
+      assert.deepEqual(alvo, ['neutro', 'defesa', 'janelas', 'susto', 'choque', 'piscar', 'perfil']);
+    if (mesh.getName() === 'cabelo')
+      assert.deepEqual(alvo, ['arrepio', 'defesa', 'janelas', 'susto', 'perfil']);
+  }
+});
+
+import { Personagem } from '../src/view/personagem.js';
+test('Carregar, Defender, Janelas e Choque acionam os alvos da R43', () => {
+  assert.equal(fonte('fernandinho'), caminho);
+  const p = Object.create(Personagem.prototype);
+  p.r43 = p.fight = true;
+  const alvo = (nomes) => ({
+    morphTargetDictionary: Object.fromEntries(nomes.map((k, i) => [k, i])),
+    morphTargetInfluences: nomes.map(() => 0),
+  });
+  const face = alvo(['defesa', 'janelas', 'susto', 'choque', 'perfil', 'piscar', 'neutro']);
+  p.faces = [face];
+  p.mechas = alvo(['arrepio', 'defesa', 'janelas', 'susto', 'perfil']);
+  for (const [est, esperado] of [
+    ['parado', 'susto'],
+    ['defesa', 'defesa'],
+    ['abas', 'janelas'],
+    ['sentado', 'choque'],
+  ]) {
+    const luta = est === 'sentado' ? { fimRound: { vencedor: 'e', motivo: 'nocaute', t: 80 } } : {};
+    p.rosto({ id: 'f', est, carregando: est === 'parado' ? 120 : 0 }, luta, 1, null, 1);
+    const valor = face.morphTargetInfluences[face.morphTargetDictionary[esperado]];
+    assert.ok(valor > 0);
+    assert.equal(face.morphTargetInfluences.filter(Boolean).length, 1);
+    if (esperado !== 'choque')
+      assert.equal(p.mechas.morphTargetInfluences[p.mechas.morphTargetDictionary[esperado]], valor);
+  }
+});

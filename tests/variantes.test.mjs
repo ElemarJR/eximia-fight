@@ -11,8 +11,8 @@ function ler(path) {
   assert.equal(b.toString('utf8',0,4),'glTF');
   return JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
 }
-for (const nome of ['elemarzinho','fernandinho']) test(nome+' preserva os contratos de animação',()=>{
-  const a=ler(fonte(nome,'original')), b=ler(fonte(nome,'fight'));
+for (const nome of ['elemarzinho','fernandinho']) test(nome+' preserva os contratos de animação do catálogo',()=>{
+  const a=ler(fonte(nome,'original')), b=ler('personagens/'+nome+'-3d/modelo/fight/'+nome+'_jogo.glb');
   assert.equal(b.scenes[b.scene].extras.variante,'fight');
   assert.notEqual(a.scenes[a.scene].extras?.variante,'fight');
   const ossos=g=>g.skins[0].joints.map(i=>g.nodes[i].name).sort();

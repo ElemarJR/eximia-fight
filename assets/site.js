@@ -8,7 +8,7 @@ corta();
 cenas.forEach((b) =>
   b.addEventListener("click", () => {
     cenas.forEach((x) => x.setAttribute("aria-pressed", x === b));
-    jogo.src = `assets/img/jogo-${b.dataset.i}.webp?v=fight`;
+    jogo.src = `assets/img/jogo-${b.dataset.i}.webp?v=r43`;
     video.src = `assets/img/video-${b.dataset.i}.webp`;
     faixa.value = 50;
     corta();

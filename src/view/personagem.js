@@ -101,6 +101,34 @@ export class Personagem {
       });
     }
     this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = boneco.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
+    this.r43 = this.fight && cena.userData.revisao === 'R43';
+    if (this.r43) {
+      grupo.traverse(o => {
+        if (!o.isMesh || !o.material.name.endsWith('R43')) return;
+        const pele = /^(cabeca|braco|pescoco)/.test(o.name);
+        const cor = pele ? [.89, .88, .92] : o.name === 'cabelo' ? [.87, .74, .65]
+          : o.name === 'calca' ? [.91,.93,.94] : [.76,.76,.79];
+        o.material.color.setRGB(...cor);
+        o.material.roughness = .87;
+        if (o.name === 'camisa' || o.name === 'gola') {
+          o.material.envMapIntensity = .24;
+          o.material.roughness = .96;
+        }
+        if(o.name === 'cabeca' || o.name === 'cabelo') {
+          // Mistura entre a cor de estúdio e a luz da arena.
+          const parte=o.name === 'cabeca' ? .58 : .4;
+          const antes=o.material.onBeforeCompile;
+          o.material.onBeforeCompile=(shader,renderer)=>{
+            antes.call(o.material,shader,renderer);
+            shader.uniforms.luzEstudio={value:parte};
+            shader.fragmentShader='uniform float luzEstudio;\n'+shader.fragmentShader.replace(
+              '#include <opaque_fragment>',
+              'outgoingLight=mix(outgoingLight,diffuseColor.rgb,luzEstudio);\n#include <opaque_fragment>');
+          };
+          o.material.customProgramCacheKey=()=>o.name+'-r43';
+        }
+      });
+    }
     this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary && o.morphTargetDictionary.arrepio == null) this.faces.push(o); });
     // orientação de repouso de cada osso, em relação à raiz, já com o membro alinhado ao do boneco
     const inv = new T.Matrix4().copy(boneco.raiz.matrixWorld).invert(), Q = (o) => { const m = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = new T.Quaternion(); m.decompose(new T.Vector3(), q, new T.Vector3()); return q; }, V = (o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); this.rep = {};
@@ -250,6 +278,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
     lap.updateMatrixWorld(true); const M = new T.Matrix4().multiplyMatrices(inv, lap.matrixWorld), pos = new T.Vector3(), qL = new T.Quaternion(); M.decompose(pos, qL, new T.Vector3());
     // o tronco do modelo não está exatamente onde está o do boneco
     pos.add(V(ossos.quadril)).sub(V(b.J.quadril));
+    if (this.r43 && a.so > 0) pos.x += .15 * Math.min(1, a.so);
     if (this.fight && a.pm > .5) {
       // A base fica no piso enquanto as palmas pressionam a tampa (Q216).
       pos.y = T.MathUtils.lerp(pos.y, .014, a.pm);
@@ -274,6 +303,10 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       }
       const base = (d, n) => new T.Matrix4().makeBasis(d, n, new T.Vector3().crossVectors(d, n)), R = new T.Quaternion().setFromRotationMatrix(base(dir, nor).multiply(base(m.dir, m.nor.clone().addScaledVector(m.dir, -m.nor.dot(m.dir)).normalize()).transpose()));
       const p = new T.Vector3(a.gx, this.fight ? -.023 + guarda*.025 : -.014, z * (this.fight ? .239 + guarda*.024 : .225) * vira * tamanho); if (a.pm > 0.5) p.set(a.gx, this.fight ? .057 : .036, z * (this.fight ? .132 : .13)); else if (dig > 0.5) p.set(-0.03, 0.04, 0.1);
+      if (this.r43 && por <= .5) {
+        p.y -= .016 * (1 - guarda);
+        p.z *= 1.04;
+      }
       // a troca de pegada é gradual: guarda o ponto e o giro em relação ao laptop
       const g = (this.pega ||= {})[s], rel = qL.clone().invert().multiply(R); if (g && !this.seco) { g.p.lerp(p, 0.35); g.q.slerp(rel, 0.35); } else this.pega[s] = { p: p.clone(), q: rel.clone() };
       p.copy(this.pega[s].p); R.copy(qL).multiply(this.pega[s].q); if (dig > 0.5) p.add(this.s.set(a.du, a.dv, a.dw));
@@ -358,6 +391,35 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       : this.fight && base === CARA.susto ? SUSTO_FIGHT
       : this.fight && base === CARA.gargalha ? CHOQUE_FIGHT : base;
     const pisca = !Q && (alvo === CARA.briga || alvo === CARA.gana || desafio) && (tempo * 0.31 + (l.id === 'e' ? 0 : 0.4)) % 1 < 0.035 ? 1 : 0;
+    if (this.r43) {
+      // A base é o sorriso frontal. Os alvos completos são mutuamente exclusivos.
+      const estado = alvo === CHOQUE_FIGHT || base === CARA.apagado ? 'choque'
+        : alvo === SUSTO_FIGHT || base === CARA.tonto || base === CARA.dor ? 'susto'
+        : pisca ? 'piscar'
+        : alvo === JANELAS_FIGHT ? 'janelas'
+        : base === CARA.forca || base === CARA.forcaQ || base === CARA.grito ? 'defesa'
+        : base === CARA.gana || base === CARA.riso ? 'perfil' : 'neutro';
+      // As correções de silhueta das câmeras do Blender precisam funcionar dos dois lados.
+      const intensidade = estado === 'perfil' ? .3 : estado === 'defesa' ? .38 : estado === 'janelas' ? .56 : 1;
+      if (this.mechas) {
+        const cabelo = this.mechas;
+        const pesos = cabelo.morphTargetInfluences;
+        const alvos = cabelo.morphTargetDictionary;
+        for (const [nome,i] of Object.entries(alvos)) {
+          if (nome === 'arrepio') continue;
+          const peso = nome === estado ? intensidade * (1 - pesos[alvos.arrepio]) : 0;
+          pesos[i] += (peso - pesos[i]) * k;
+        }
+      }
+      for (const f of this.faces) {
+        const pesos = f.morphTargetInfluences;
+        const passo = pisca ? Math.max(k,.65) : k;
+        for (const [nome,i] of Object.entries(f.morphTargetDictionary)) {
+          pesos[i] += ((nome === estado ? intensidade : 0) - pesos[i]) * passo;
+        }
+      }
+      return;
+    }
     for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], x = PARES.exec(n), c = x ? x[1] : n, v = c === 'eyeBlink' ? Math.max(alvo.eyeBlink || 0, pisca) : (alvo[c] || 0) * (this.fight ? GANHO_FIGHT[c] ?? 1 : l.id === 'f' ? GANHO[c] ?? 1 : 1); f.morphTargetInfluences[i] += (v - f.morphTargetInfluences[i]) * (c === 'eyeBlink' ? Math.max(k, 0.55) : k); if (c === 'eyeBlink' && f.name === 'cabeca') { const p = Math.min(1, Math.max(0, (f.morphTargetInfluences[i] - 0.25) / 0.55)); this.uPisca.value = p * p * (3 - 2 * p); } }
   }
   expressao(nome, k = 1) { for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], a = limpo(n) === nome ? k : 0; f.morphTargetInfluences[i] += (a - f.morphTargetInfluences[i]) * 0.35; } }
