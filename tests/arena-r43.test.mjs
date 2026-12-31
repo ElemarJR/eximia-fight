@@ -27,7 +27,10 @@ test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async 
     luz: 'Cycles',
     blendSha256: 'e9a98a024d4518461eb225e63014262d53422fbd604d51aa1abd08e4ba325a2a',
   });
-  const malhas = root.listNodes().filter((n) => n.getMesh());
+  const malhas = root
+    .getDefaultScene()
+    .listChildren()
+    .filter((n) => n.getMesh());
   assert.equal(malhas.length, 11);
   for (const n of malhas) {
     assert.equal(n.getSkin().listJoints().length, 54);
@@ -86,7 +89,7 @@ test('Carregar, Defender, Janelas e Choque acionam os alvos da R43', () => {
 });
 
 import * as THREE from 'three';
-import { notebookAnimado } from '../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
+import { notebookAnimado, defesa43 } from '../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
 test('a tampa fecha em paralelo e o notebook da R43 mantém o teclado e as portas', () => {
   const scene = new THREE.Group();
   const base = new THREE.Group(),
@@ -111,4 +114,51 @@ test('a tampa fecha em paralelo e o notebook da R43 mantém o teclado e as porta
   assert.ok(tampa.getObjectByName('Vidro'));
   const q = new THREE.Quaternion().fromArray(curva.values, 4);
   assert.ok(Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(q).y) < 1e-5);
+});
+
+test('a pegada do Blender mantém as falanges junto à borda e permite mover os ombros', async () => {
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // O teste da geometria dispensa o decodificador de PNG do navegador.
+  loader.register(() => ({
+    name: 'testeSemImagem',
+    loadTexture: () => Promise.resolve(new THREE.Texture()),
+  }));
+  const gltf = await loader.parseAsync(Uint8Array.from(readFileSync(caminho)).buffer, '');
+  const base = new THREE.Group(),
+    tampa = new THREE.Group();
+  base.scale.set(1.92, 1.87, 1.58);
+  base.add(tampa);
+  const bracos = ['braco_E', 'braco_D'].map((n) => gltf.scene.getObjectByName(n));
+  const atualizar = defesa43(THREE, gltf, base, tampa);
+  const pegada = base.getObjectByName('Pegada');
+  assert.ok(pegada);
+  atualizar(true);
+  assert.equal(pegada.visible, false);
+  tampa.rotation.z = Math.PI / 2;
+  atualizar(true);
+  assert.ok(pegada.visible && bracos.every((b) => !b.visible));
+  const { position, uv } = pegada.geometry.attributes;
+  assert.equal(position.count, uv.count);
+  const anterior = position.array.slice();
+  gltf.scene.getObjectByName('mixamorigLeftArm').position.y += 0.05;
+  atualizar(true);
+  let fixos = 0,
+    deslocados = 0;
+  for (let i = 0; i < position.count; i++) {
+    const dif = new THREE.Vector3()
+      .fromArray(anterior, 3 * i)
+      .distanceTo(new THREE.Vector3().fromBufferAttribute(position, i));
+    assert.ok(Number.isFinite(dif));
+    if (uv.getX(i) === 0 && uv.getY(i) === 0) {
+      assert.equal(dif, 0);
+      fixos++;
+    }
+    if (dif > 0.01) deslocados++;
+  }
+  assert.ok(fixos > 100 && deslocados > 100);
+  atualizar(false);
+  assert.ok(!pegada.visible && bracos.every((b) => b.visible));
+  assert.deepEqual(pegada.parent.position.toArray(), [0, 0, 0]);
+  assert.deepEqual(pegada.parent.scale.toArray(), [1, 1, 1]);
 });

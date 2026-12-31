@@ -31,7 +31,7 @@ export function criarBoneco(quem) {
   const atual = {}; return { raiz, corpo, J, atual, quem };
 }
 // ângulos em graus. frente positivo = para a frente do personagem.
-const BASE = { qy: 0.72, inc: 0, giro: 0, tr: 4, cab: 0, bD: 12, aD: 18, bE: -6, aE: 16, pD: 8, cD: -6, pE: -10, cE: -6, arm: 0, lx: 0.36, ly: 0.2, la: 0, lt: 12, mk: 0, ty: 0, cy: 0, oD: 7, oE: 9, gx: -0.05, alcance: 0, tombar: 0, pm: 0, tc: 0, so: 0, du: 0, dv: 0, dw: 0, lr: 0, es: 0, pf: 0, gq: 0, ep: 0, px: 0 }; // px: quadril para a frente, com os pés no lugar. gx: onde as mãos pegam na base do laptop. pm: 0 por baixo, 1 com as palmas em cima. tc: digitando. so: braço direito solto. du, dv, dw: para onde vai a mão que digita. lr: giro do laptop em pé. gq: giro do quadril. ep: perna que chuta estica. pf: ponta do pé, para baixo ou para cima
+const BASE = { defendendo: 0, qy: 0.72, inc: 0, giro: 0, tr: 4, cab: 0, bD: 12, aD: 18, bE: -6, aE: 16, pD: 8, cD: -6, pE: -10, cE: -6, arm: 0, lx: 0.36, ly: 0.2, la: 0, lt: 12, mk: 0, ty: 0, cy: 0, oD: 7, oE: 9, gx: -0.05, alcance: 0, tombar: 0, pm: 0, tc: 0, so: 0, du: 0, dv: 0, dw: 0, lr: 0, es: 0, pf: 0, gq: 0, ep: 0, px: 0 }; // px: quadril para a frente, com os pés no lugar. gx: onde as mãos pegam na base do laptop. pm: 0 por baixo, 1 com as palmas em cima. tc: digitando. so: braço direito solto. du, dv, dw: para onde vai a mão que digita. lr: giro do laptop em pé. gq: giro do quadril. ep: perna que chuta estica. pf: ponta do pé, para baixo ou para cima
 export const P = (o) => ({ ...BASE, ...o });
 const mix = (a, b, k) => { const r = {}; for (const i in a) r[i] = a[i] + (b[i] - a[i]) * k; return r; };
 const suave = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); };
@@ -91,7 +91,7 @@ export function pose(l, luta, D, tempo, Q, fight = true) {
     case 'defesa': case 'bloqueado': return E ? P({ qy: 0.57, tr: 12, cab: 4, bD: 74, aD: 78, bE: 78, aE: 92, pD: 40, cD: -52, pE: -32, cE: -30, mk: 26, ty: 12, oD: -4, oE: -12, inc: l.est === 'bloqueado' ? 8 : 0 }) : P({
       // Q315. Recolher a passada no contato evita atravessar o adversário.
       ...(fight ? {
-        qy: .422, px: -Math.min(.40, Math.max(0, 1.64 - Math.abs(luta.e.x - luta.f.x))), tr: -25, cab: 20, bD: 128, aD: 40, bE: 128, aE: 40, pD: 83, cD: -92, pE: -53, cE: -12, lx: .954, ly: .473, la: -46, lr: -13, alcance: .78, gx: -.067, lt: -90,
+        defendendo: 1, qy: .422, px: -Math.min(.40, Math.max(0, 1.64 - Math.abs(luta.e.x - luta.f.x))), tr: -25, cab: 20, bD: 128, aD: 40, bE: 128, aE: 40, pD: 83, cD: -92, pE: -53, cE: -12, lx: .954, ly: .473, la: -46, lr: -13, alcance: .78, gx: -.067, lt: -90,
       } : {
         qy: 0.56, tr: 4, cab: 12, bD: 128, aD: 40, bE: 128, aE: 40, pD: 42, cD: -54, pE: -30, cE: -34, lx: 0.44, ly: 0.7, la: -56, lt: -90,
       }), inc: l.est === 'bloqueado' ? 8 : 0 });

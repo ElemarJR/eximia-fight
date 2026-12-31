@@ -44,7 +44,7 @@ npm run build -- original  # comparação local em modelos/original/jogar/
 
 A publicação carrega somente os arquivos de `modelo/fight/` das revisões fixadas nos submódulos. A montagem Original é separada. O cache considera a variante, o conteúdo do GLB, o simplificador e suas dependências. As regras de combate são as mesmas.
 
-O Fernandinho usa a [malha animada da R43](https://github.com/ElemarJR/fernandinho-3d/tree/7a8f6581957090db955d438b1d938f05caa9891a/modelo/fight/r43). O GLB contém a armadura de 54 ossos, as expressões e a textura das mechas. A iluminação calculada no Cycles acompanha os vértices. A arena adiciona luz ambiente e efeitos de impacto. A câmera e os gestos do jogo variam em relação às oito imagens do Blender. A versão R34 continua disponível no catálogo.
+O Fernandinho usa a [malha animada da R43](https://github.com/ElemarJR/fernandinho-3d/tree/c9c9f29aa3766fad6d25a2c97f0033ed85f345eb/modelo/fight/r43). O GLB contém a armadura de 54 ossos, as expressões, a textura das mechas e uma segunda cena com a pegada do notebook em Defender. A iluminação calculada no Cycles acompanha os vértices. A arena adiciona luz ambiente e efeitos de impacto. A câmera e os gestos do jogo variam em relação às oito imagens do Blender. A versão R34 continua disponível no catálogo.
 
 Siga as [instruções de exportação](personagens/fernandinho-3d/modelo/fight/r43/estudio/README.md) para regenerar o GLB a partir do Blender e comparar com `personagens/fernandinho-3d/modelo/fight/r43/animado.glb`. O site do personagem e o jogo usam a mesma construção do [notebook](personagens/fernandinho-3d/modelo/fight/r43/notebook.js). A partida calcula o contato das mãos e desenha a tela em tempo real.
 

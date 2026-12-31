@@ -142,6 +142,27 @@ for (const nome of new Set(partes.map((p) => p.mesh))) {
   }
   cena.addChild(d.createNode(nome).setSkin(skin).setMesh(m));
 }
+// Cena auxiliar do gesto fechado. A cena padrão continua com os 54 ossos.
+if (fs.existsSync(path.join(pasta, 'pegada.json'))) {
+  const { n, t, ombros } = JSON.parse(fs.readFileSync(path.join(pasta, 'pegada.json')));
+  const data = fs.readFileSync(path.join(pasta, 'pegada.bin'));
+  const canais = [0, 3, 6, 9].map(
+    (i) => new Float32Array(data.buffer, data.byteOffset + i * 4 * n, (i === 9 ? 2 : 3) * n),
+  );
+  const indices = new Uint32Array(data.buffer, data.byteOffset + 44 * n, t * 3);
+  const r = reduzir({ n, indices, canais, limite: 29500, obj: 'Defender' });
+  const prim = d
+    .createPrimitive()
+    .setIndices(attr(r.indices, 'SCALAR'))
+    .setMaterial(d.createMaterial('PegadaR43').setDoubleSided(true).setRoughnessFactor(0.92))
+    .setAttribute('POSITION', attr(r.canais[0], 'VEC3'))
+    .setAttribute('NORMAL', attr(r.canais[1], 'VEC3'))
+    .setAttribute('COLOR_0', attr(r.canais[2], 'VEC3'))
+    .setAttribute('TEXCOORD_0', attr(r.canais[3], 'VEC2'));
+  d.createScene('Defender')
+    .setExtras({ ombros })
+    .addChild(d.createNode('Pegada').setMesh(d.createMesh('Pegada').addPrimitive(prim)));
+}
 cena.setExtras({ variante: 'fight', revisao: 'R43', blendSha256: fonte, luz });
 await d.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 const io = new NodeIO()

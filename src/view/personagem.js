@@ -1,7 +1,7 @@
 // Veste um modelo GLB no esqueleto de poses do jogo. O modelo segue as poses de boneco.js, qualquer que seja o nome ou a pose de origem dos ossos.
 // Aceita modelo com esqueleto próprio ou sem nenhum: sem esqueleto, cria ossos e pesos a partir das proporções. Trabalha sempre numa cópia.
 import * as T from 'three';
-import { notebook } from '../../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
+import { notebook, defesa43 } from '../../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
 
 import { NOMES, limpo } from './nomes.js';
 export function acharOssos(raiz) { const r = {}; raiz.traverse((o) => { if (!o.isBone) return; const n = limpo(o.name); for (const k in NOMES) if (!r[k] && NOMES[k].test(n)) r[k] = o; }); return r; }
@@ -107,6 +107,7 @@ export class Personagem {
       const { laptop, tampa, tela } = boneco.J;
       tela.r43 = true;
       notebook(T, laptop, tampa, tela.painel, tela.tras);
+      this.defesa43 = defesa43(T, gltf, laptop, tampa);
     }
     if (this.r43 && cena.userData.luz === 'Cycles') {
       grupo.traverse(o => {
@@ -200,6 +201,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
         }
       }
       if (this.dedos[s].length) ossos['mao' + s].updateMatrixWorld(true); }
+    this.defesa43?.(b.atual.defendendo > .72);
   }
   // Pernas resolvidas do quadril até o pé cravado no chão. O joelho aponta para a frente e o calcanhar levanta quando a perna não alcança
   cravar(corpo, inv) {
