@@ -162,3 +162,18 @@ test('a pegada do Blender mantém as falanges junto à borda e permite mover os 
   assert.deepEqual(pegada.parent.position.toArray(), [0, 0, 0]);
   assert.deepEqual(pegada.parent.scale.toArray(), [1, 1, 1]);
 });
+test('a Arena e o Estúdio usam o mesmo atlas das mechas da R43', async () => {
+  await MeshoptDecoder.ready;
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const atlas = async (arq) => {
+    const raiz = (await io.read(arq)).getRoot();
+    const textura = raiz.listTextures().find((t) => t.getName() === 'Fibras');
+    assert.ok(textura, arq);
+    assert.deepEqual(textura.getSize(), [1600, 1600]);
+    return textura.getImage();
+  };
+  const estudio = caminho.replace('animado.glb', 'estudio/Livre.glb');
+  assert.deepEqual(await atlas(estudio), await atlas(caminho));
+});

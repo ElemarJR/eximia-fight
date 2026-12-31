@@ -1,5 +1,4 @@
 // Empacota a geometria, as expressões e o esqueleto extraídos do Blender R43.
-import sharp from 'sharp';
 import { fibra } from '../personagens/fernandinho-3d/modelo/fight/r43/estudio/fibra.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -125,7 +124,7 @@ for (const nome of new Set(partes.map((p) => p.mesh))) {
     .setAttribute('JOINTS_0', attr(j, 'VEC4'));
   if (fios) {
     p.setAttribute('TEXCOORD_0', attr(canais.at(-1), 'VEC2'));
-    mat.setBaseColorTexture(await fibra(d, sharp));
+    mat.setBaseColorTexture(fibra(d, path.join(pasta, 'fibra.png')));
   }
   const m = d.createMesh(nome).addPrimitive(p);
   if (alvos.length) {
