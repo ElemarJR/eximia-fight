@@ -1,7 +1,7 @@
 // Veste um modelo GLB no esqueleto de poses do jogo. O modelo segue as poses de boneco.js, qualquer que seja o nome ou a pose de origem dos ossos.
 // Aceita modelo com esqueleto próprio ou sem nenhum: sem esqueleto, cria ossos e pesos a partir das proporções. Trabalha sempre numa cópia.
 import * as T from 'three';
-import { luzDosFios } from '../../personagens/fernandinho-3d/modelo/fight/r43/fios.js';
+import { vestirFight, metalDoNotebook } from './materia-fight.js';
 import { notebook, defesa43 } from '../../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
 
 import { NOMES, limpo } from './nomes.js';
@@ -103,29 +103,17 @@ export class Personagem {
       });
     }
     this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = boneco.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
-    this.r43 = this.fight && cena.userData.revisao === 'R43';
+    this.r43 = this.fight && /^R4[34]$/.test(cena.userData.revisao);
     if (this.r43 && boneco.J.laptop) {
       const { laptop, tampa, tela } = boneco.J;
       tela.r43 = true;
       notebook(T, laptop, tampa, tela.painel, tela.tras);
+      metalDoNotebook(laptop);
       this.defesa43 = defesa43(T, gltf, laptop, tampa);
     }
     if (this.r43 && cena.userData.luz === 'Cycles') {
-      grupo.traverse(o => {
-        if (!o.isMesh || !o.material.name.endsWith('R43')) return;
-        // As cores já contêm luz e sombra. Conserve o brilho dos impactos.
-        const m = o.material;
-        m.color.setRGB(1, 1, 1);
-        m.roughness = .93;
-        m.onBeforeCompile = shader => {
-          luzDosFios(shader);
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <opaque_fragment>',
-            `outgoingLight = mix(diffuseColor.rgb + totalEmissiveRadiance, outgoingLight, .08);
-             #include <opaque_fragment>`);
-        };
-        m.customProgramCacheKey = () => 'r43-cycles';
-      });
+      vestirFight(grupo);
+      const pegada = boneco.J.laptop?.getObjectByName('Pegada'); if (pegada) vestirFight(pegada);
     }
     this.faces = []; grupo.traverse((o) => { if (o.morphTargetDictionary && o.morphTargetDictionary.arrepio == null) this.faces.push(o); });
     // orientação de repouso de cada osso, em relação à raiz, já com o membro alinhado ao do boneco

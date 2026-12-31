@@ -15,7 +15,7 @@ test('o jogo distribuído incorpora o GLB da arena fixado no submódulo', () => 
     'Execute npm run build com os submódulos atualizados',
   );
 });
-test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async () => {
+test('a R44 parte do Blender aprovado e preserva rig, expressões e cores', async () => {
   await MeshoptDecoder.ready;
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
@@ -23,7 +23,8 @@ test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async 
   const root = (await io.read(caminho)).getRoot();
   assert.deepEqual(root.getDefaultScene().getExtras(), {
     variante: 'fight',
-    revisao: 'R43',
+    revisao: 'R44',
+    base: 'R43',
     luz: 'Cycles',
     blendSha256: 'e9a98a024d4518461eb225e63014262d53422fbd604d51aa1abd08e4ba325a2a',
   });
@@ -37,7 +38,7 @@ test('a R43 vem do Blender aprovado e preserva rig, expressões e cores', async 
     const mesh = n.getMesh();
     const alvo = mesh.getExtras().targetNames;
     const p = mesh.listPrimitives()[0];
-    assert.equal(p.getMaterial().getName(), mesh.getName() + 'R43');
+    assert.equal(p.getMaterial().getName(), mesh.getName() + 'R44');
     const pesos = p.getAttribute('WEIGHTS_0'),
       v = [];
     for (let i = 0; i < pesos.getCount(); i++) {
@@ -162,19 +163,41 @@ test('a pegada do Blender mantém as falanges junto à borda e permite mover os 
   assert.deepEqual(pegada.parent.position.toArray(), [0, 0, 0]);
   assert.deepEqual(pegada.parent.scale.toArray(), [1, 1, 1]);
 });
-test('a Arena e o Estúdio usam o mesmo atlas das mechas da R43', async () => {
+test('o atlas das mechas da R44 não tem cor de pele', async () => {
+  const { default: sharp } = await import('sharp');
   await MeshoptDecoder.ready;
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const atlas = async (arq) => {
-    const raiz = (await io.read(arq)).getRoot();
-    const textura = raiz.listTextures().find((t) => t.getName() === 'Fibras');
-    assert.ok(textura, arq);
+  const rosado = async (arq) => {
+    const textura = (await io.read(arq)).getRoot().listTextures().find((t) => t.getName() === 'Fibras');
     assert.deepEqual(textura.getSize(), [3072, 4096]);
-    assert.equal(textura.getMimeType(), "image/jpeg");
-    return textura.getImage();
+    const { data } = await sharp(textura.getImage()).resize(384, 512).raw().toBuffer({ resolveWithObject: true });
+    let n = 0;
+    for (let i = 0; i < data.length; i += 3) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      if (r > 175 && r < 245 && g / r < 0.7 && b / r > 0.54) n++;
+    }
+    return n / (data.length / 3);
   };
-  const estudio = caminho.replace('animado.glb', 'estudio/Livre.glb');
-  assert.deepEqual(await atlas(estudio), await atlas(caminho));
+  const antes = await rosado(caminho.replace('r44', 'r43')), depois = await rosado(caminho);
+  assert.ok(antes > 2e-4 && depois < antes / 20, `rosado: ${antes} na R43, ${depois} na R44`);
+});
+test('no susto da R44 o lado de dentro das sobrancelhas fica mais alto que o de fora', async () => {
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const mesh = (await io.read(caminho)).getRoot().listMeshes().find((m) => m.getName() === 'cabeca');
+  const p = mesh.listPrimitives()[0], base = p.getAttribute('POSITION'), mat = p.getAttribute('TEXCOORD_0');
+  const susto = p.listTargets()[mesh.getExtras().targetNames.indexOf('susto')].getAttribute('POSITION');
+  const pontos = [], a = [], b = [];
+  for (let i = 0; i < base.getCount(); i++) {
+    if (Math.abs(mat.getElement(i, a)[0] - 0.25) > 0.01) continue;
+    base.getElement(i, a); susto.getElement(i, b);
+    pontos.push([a[0] + b[0], a[1] + b[1]]);
+  }
+  for (const lado of [-1, 1]) {
+    const l = pontos.filter((q) => q[0] * lado > 0).sort((q, r) => Math.abs(q[0]) - Math.abs(r[0])), k = l.length >> 2;
+    const media = (v) => v.reduce((s, q) => s + q[1], 0) / v.length;
+    assert.ok(media(l.slice(0, k)) > media(l.slice(-k)) + 0.01);
+  }
 });
