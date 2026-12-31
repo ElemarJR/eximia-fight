@@ -15,50 +15,40 @@ test('o jogo distribuído incorpora o GLB da arena fixado no submódulo', () => 
     'Execute npm run build com os submódulos atualizados',
   );
 });
-test('a R45 parte do Blender aprovado e preserva rig, expressões e cores', async () => {
+const abrir = async () => {
   await MeshoptDecoder.ready;
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const root = (await io.read(caminho)).getRoot();
-  assert.deepEqual(root.getDefaultScene().getExtras(), {
+  return (await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(caminho)).getRoot();
+};
+const EXPRESSOES = ['neutro', 'defesa', 'janelas', 'susto', 'choque', 'piscar', 'perfil'];
+// posição de cada vértice com um alvo aplicado, em metros. A compressão guarda cada malha na sua própria escala, desfeita pela pele
+const pontosDe = (no, alvo) => {
+  const malha = no.getMesh(), p = malha.listPrimitives()[0], base = p.getAttribute('POSITION'), t = alvo && p.listTargets()[malha.getExtras().targetNames.indexOf(alvo)].getAttribute('POSITION'), a = [], b = [0, 0, 0];
+  const pele = no.getSkin(), m = new THREE.Matrix4().fromArray(pele.listJoints()[0].getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(pele.getInverseBindMatrices().getElement(0, [])));
+  return Array.from({ length: base.getCount() }, (_, i) => { base.getElement(i, a); if (t) t.getElement(i, b); return new THREE.Vector3(a[0] + b[0], a[1] + b[1], a[2] + b[2]).applyMatrix4(m).toArray(); });
+};
+test('a R46 parte do Original e preserva rig, pesos e expressões', async () => {
+  const root = await abrir(), cena = root.getDefaultScene();
+  assert.deepEqual(cena.getExtras(), {
     variante: 'fight',
-    revisao: 'R45',
-    base: 'R44',
+    revisao: 'R46',
+    base: 'Original',
     luz: 'Cycles',
     blendSha256: 'e9a98a024d4518461eb225e63014262d53422fbd604d51aa1abd08e4ba325a2a',
   });
-  const malhas = root
-    .getDefaultScene()
-    .listChildren()
-    .filter((n) => n.getMesh());
-  assert.equal(malhas.length, 11);
-  for (const n of malhas) {
+  const nos = root.listNodes().filter((n) => n.getMesh() && n.getSkin());
+  assert.equal(nos.length, 24);
+  // nada de peça antiga viajando junto
+  assert.equal(root.listMeshes().length, 25);
+  for (const n of nos) {
     assert.equal(n.getSkin().listJoints().length, 54);
-    const mesh = n.getMesh();
-    const alvo = mesh.getExtras().targetNames;
-    const p = mesh.listPrimitives()[0];
-    assert.equal(p.getMaterial().getName(), mesh.getName() + 'R45');
-    const pesos = p.getAttribute('WEIGHTS_0'),
-      v = [];
+    const mesh = n.getMesh(), p = mesh.listPrimitives()[0], pesos = p.getAttribute('WEIGHTS_0'), v = [];
     for (let i = 0; i < pesos.getCount(); i++) {
       pesos.getElement(i, v);
       assert.ok(Math.abs(v.reduce((a, b) => a + b, 0) - 1) < 0.01);
     }
-    for (const t of [p, ...p.listTargets()])
-      // as mechas da R45 mudam de forma e mantêm a cor
-      for (const c of t !== p && mesh.getName() === 'cabelo' ? ['POSITION', 'NORMAL'] : ['POSITION', 'NORMAL', 'COLOR_0'])
-        assert.ok(t.getAttribute(c).getArray().every(Number.isFinite));
-    if (mesh.getName() === 'cabeca')
-      assert.deepEqual(alvo, ['neutro', 'defesa', 'janelas', 'susto', 'choque', 'piscar', 'perfil']);
-    if (mesh.getName() === 'cabelo') {
-      assert.ok(p.getMaterial().getBaseColorTexture()?.getImage()?.length);
-      const uv = p.getAttribute('TEXCOORD_0');
-      assert.equal(uv.getCount(), p.getAttribute('POSITION').getCount());
-      assert.ok(uv.getArray().every(Number.isFinite));
-    }
-    if (mesh.getName() === 'cabelo')
-      assert.deepEqual(alvo, ['arrepio', 'defesa', 'janelas', 'susto', 'perfil']);
+    for (const t of [p, ...p.listTargets()]) for (const c of ['POSITION', 'NORMAL']) assert.ok(t.getAttribute(c)?.getArray().every(Number.isFinite) ?? t !== p);
+    if (/^(cabeca|olho_|cilios|sobrancelha|dentes|lingua)/.test(mesh.getName())) assert.deepEqual(mesh.getExtras().targetNames, EXPRESSOES);
+    if (mesh.getName() === 'cabelo') assert.deepEqual(mesh.getExtras().targetNames, ['arrepio']);
   }
 });
 
@@ -164,50 +154,39 @@ test('a pegada do Blender mantém as falanges junto à borda e permite mover os 
   assert.deepEqual(pegada.parent.position.toArray(), [0, 0, 0]);
   assert.deepEqual(pegada.parent.scale.toArray(), [1, 1, 1]);
 });
-test('os fios da R45 são cinza e emendam nas bordas: a cor do cabelo vem só dos vértices', async () => {
+test('o cabelo da R46 é castanho em toda a textura, sem tinta de pele', async () => {
   const { default: sharp } = await import('sharp');
-  await MeshoptDecoder.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const raiz = (await io.read(caminho)).getRoot(), cabelo = raiz.listMeshes().find((m) => m.getName() === 'cabelo').listPrimitives()[0];
-  const { data, info } = await sharp(cabelo.getMaterial().getBaseColorTexture().getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const { width: L, height: A } = info, em = (x, y) => data[3 * (y * L + x)];
-  for (let i = 0; i < data.length; i += 3) assert.ok(Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) < 12);
-  let borda = 0, dentro = 0;
-  for (let x = 0; x < L; x++) { borda += Math.abs(em(x, 0) - em(x, A - 1)); dentro += Math.abs(em(x, A >> 1) - em(x, (A >> 1) + 1)); }
-  assert.ok(borda / L < dentro / L + 6, `emenda ${borda / L}, fio ${dentro / L}`);
-  // castanho: vermelho > verde > azul em toda mecha, também no arrepio, que usa os mesmos vértices
-  const cor = cabelo.getAttribute('COLOR_0'), c = [];
-  for (let i = 0; i < cor.getCount(); i++) { cor.getElement(i, c); assert.ok(c[0] >= c[1] && c[1] >= c[2]); }
+  const cabelo = (await abrir()).listMeshes().find((m) => m.getName() === 'cabelo').listPrimitives()[0];
+  const d = await sharp(cabelo.getMaterial().getBaseColorTexture().getImage()).removeAlpha().raw().toBuffer();
+  let fora = 0;
+  for (let i = 0; i < d.length; i += 3) if (!(d[i] >= d[i + 1] && d[i + 1] >= d[i + 2] && d[i + 1] > 0.6 * d[i])) fora++;
+  assert.ok(fora / (d.length / 3) < 0.01, `${fora} pontos fora do castanho`);
 });
-test('na R45 a manga gira presa ao ombro, e a barra da polo não acompanha o braço', async () => {
-  await MeshoptDecoder.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const no = (await io.read(caminho)).getRoot().listNodes().find((n) => n.getMesh()?.getName() === 'camisa'), p = no.getMesh().listPrimitives()[0];
+test('no choque da R46 as mechas saem da cabeça; em repouso ficam recolhidas', async () => {
+  const cabelo = (await abrir()).listNodes().find((n) => n.getMesh()?.getName() === 'cabelo');
+  const topo = (v) => v.reduce((m, p) => Math.max(m, p[1]), 0), a = topo(pontosDe(cabelo)), b = topo(pontosDe(cabelo, 'arrepio'));
+  assert.ok(b > a + 0.15, `${a} -> ${b}`);
+});
+test('na R46 a barra da polo não acompanha o braço', async () => {
+  const no = (await abrir()).listNodes().find((n) => n.getMesh()?.getName() === 'camisa'), p = no.getMesh().listPrimitives()[0];
   const nomes = no.getSkin().listJoints().map((j) => j.getName()), J = p.getAttribute('JOINTS_0'), W = p.getAttribute('WEIGHTS_0'), j = [], w = [];
-  let manga = 0, tronco = 0, misto = 0;
+  let manga = 0, barra = 0;
   for (let i = 0; i < J.getCount(); i++) {
     J.getElement(i, j); W.getElement(i, w);
-    const braco = j.reduce((s, o, k) => s + (/(Left|Right)Arm$/.test(nomes[o]) ? w[k] : 0), 0), quadril = j.reduce((s, o, k) => s + (/Hips|UpLeg/.test(nomes[o]) ? w[k] : 0), 0);
-    if (braco > 0.95) manga++; else if (braco < 0.01) tronco++; else misto++;
-    if (quadril > 0.5) assert.ok(braco < 0.02, 'a barra segue o braço');
+    const soma = (r) => j.reduce((s, o, k) => s + (r.test(nomes[o]) ? w[k] : 0), 0), braco = soma(/(Left|Right)Arm$/);
+    if (braco > 0.9) manga++;
+    if (soma(/Hips|UpLeg/) > 0.5) { barra++; assert.ok(braco < 0.02, 'a barra segue o braço'); }
   }
-  assert.ok(manga > 800 && tronco > 6000 && misto < 1200, `${manga} na manga, ${tronco} no tronco, ${misto} no ombro`);
+  assert.ok(manga > 800 && barra > 100, `${manga} na manga, ${barra} na barra`);
 });
-test('no susto da R45 o lado de dentro das sobrancelhas fica mais alto que o de fora', async () => {
-  await MeshoptDecoder.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const mesh = (await io.read(caminho)).getRoot().listMeshes().find((m) => m.getName() === 'cabeca');
-  const p = mesh.listPrimitives()[0], base = p.getAttribute('POSITION'), mat = p.getAttribute('TEXCOORD_0');
-  const susto = p.listTargets()[mesh.getExtras().targetNames.indexOf('susto')].getAttribute('POSITION');
-  const pontos = [], a = [], b = [];
-  for (let i = 0; i < base.getCount(); i++) {
-    if (Math.abs(mat.getElement(i, a)[0] - 0.25) > 0.01) continue;
-    base.getElement(i, a); susto.getElement(i, b);
-    pontos.push([a[0] + b[0], a[1] + b[1]]);
+test('no susto da R46 a sobrancelha sobe por dentro, e a boca abre no susto e no choque', async () => {
+  const ns = (await abrir()).listNodes(), acha = (n) => ns.find((o) => o.getMesh()?.getName() === n);
+  for (const n of ['sobrancelha_E', 'sobrancelha_D']) {
+    const media = (alvo, dentro) => { const v = pontosDe(acha(n), alvo).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0])), k = v.length >> 2, q = dentro ? v.slice(0, k) : v.slice(-k); return q.reduce((s, p) => s + p[1], 0) / k; };
+    assert.ok(media('susto', true) - media('neutro', true) > 0.03);
+    assert.ok(media('susto', true) - media('neutro', true) > media('susto', false) - media('neutro', false) + 0.01);
   }
-  for (const lado of [-1, 1]) {
-    const l = pontos.filter((q) => q[0] * lado > 0).sort((q, r) => Math.abs(q[0]) - Math.abs(r[0])), k = l.length >> 2;
-    const media = (v) => v.reduce((s, q) => s + q[1], 0) / v.length;
-    assert.ok(media(l.slice(0, k)) > media(l.slice(-k)) + 0.01);
-  }
+  const meio = (n, alvo) => pontosDe(acha(n), alvo).filter((p) => Math.abs(p[0]) < 0.02).map((p) => p[1]);
+  const vao = (alvo) => Math.min(...meio('dentes_cima', alvo)) - Math.max(...meio('dentes_baixo', alvo));
+  assert.ok(vao('susto') > 0.015 && vao('choque') > 0.03 && vao('neutro') < 0.01, [vao('neutro'), vao('susto'), vao('choque')].join());
 });

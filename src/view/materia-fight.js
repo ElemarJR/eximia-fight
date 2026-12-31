@@ -16,16 +16,16 @@ const LUMA = 'vec3(.3,.55,.15)', f = (x) => x.toFixed(3);
 
 export function vestirFight(grupo) {
   grupo.traverse((o) => {
-    if (!o.isMesh || !/R4[345]$/.test(o.material.name) || o.material.userData.fight) return;
-    const m = o.material, tipo = tipoDe(o.name), c = TIPOS[tipo], rosto = o.name === 'cabeca', nova = /R45$/.test(m.name);
-    m.userData.fight = true; m.color.setRGB(1, 1, 1); m.roughness = c.aspereza; m.metalness = 0; m.envMapIntensity = 0.35; m.vertexColors = true; o.receiveShadow = true;
+    if (!o.isMesh || !/R4[3456]$/.test(o.material.name) || o.material.userData.fight) return;
+    const m = o.material, tipo = tipoDe(o.name), c = TIPOS[tipo], rosto = o.name === 'cabeca', nova = /R4[56]$/.test(m.name), r46 = /R46$/.test(m.name) && o.name !== 'Pegada', mat46 = /^(olho|cilio)/.test(o.name) ? '1.' : /^(dentes)/.test(o.name) ? '.5' : '0.';
+    m.userData.fight = true; if (!r46 || m.map) m.color.setRGB(1, 1, 1); if (r46) { m.emissive.setRGB(0, 0, 0); m.emissiveMap = null; } m.roughness = c.aspereza; m.metalness = 0; m.envMapIntensity = 0.35; m.vertexColors = !r46 || !!o.geometry.attributes.color; o.receiveShadow = true;
     m.onBeforeCompile = (s) => {
-      if (tipo === 'cabelo' && !nova) luzDosFios(s); // na R45 a luz do cabelo vem das mechas
-      if (rosto) { s.vertexShader = 'varying float vMat;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=uv.x;'); s.fragmentShader = 'varying float vMat;\n' + s.fragmentShader; }
+      if (tipo === 'cabelo' && !nova) luzDosFios(s); // da R45 em diante a luz do cabelo vem das mechas
+      if (rosto && !r46) { s.vertexShader = 'varying float vMat;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=uv.x;'); s.fragmentShader = 'varying float vMat;\n' + s.fragmentShader; }
       s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
 {
   vec3 base=diffuseColor.rgb;
-  ${tipo === 'polo' ? `float dob=clamp(dot(base,vec3(.34))*62.,.0,1.6);base=${nova ? 'vec3(.0170,.0182,.0355)' : 'vec3(.0235,.0245,.050)'}*(.62+.5*dob);` : ''}
+  ${tipo === 'polo' && !r46 ? `float dob=clamp(dot(base,vec3(.34))*62.,.0,1.6);base=${nova ? 'vec3(.0170,.0182,.0355)' : 'vec3(.0235,.0245,.050)'}*(.62+.5*dob);` : ''}
   // luz que chega da arena, sem a cor da superfície
   vec3 E=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.004));
   E=E/(1.+.22*max(E.r,max(E.g,E.b)));
@@ -34,7 +34,7 @@ export function vestirFight(grupo) {
   vec3 cor=base*(${f(c.piso)}+${f(c.luz)}*E)*${f(c.ganho)};
   vec3 contra=vec3(.10,.24,1.)*fr*${f(c.contra * (nova ? 0.5 : 1))}*(.35+.65*smoothstep(-.3,.7,normal.y));
   ${tipo === 'pele' ? `${nova ? '\n  cor*=vec3(1.,1.075,1.10);' : ''}
-  float mat=${rosto ? 'vMat' : '0.'};float carne=1.-smoothstep(.1,.2,mat),olho=smoothstep(.62,.72,mat),dente=smoothstep(.38,.46,mat)*(1.-olho);
+  float mat=${r46 ? mat46 : rosto ? 'vMat' : '0.'};float carne=1.-smoothstep(.1,.2,mat),olho=smoothstep(.62,.72,mat),dente=smoothstep(.38,.46,mat)*(1.-olho);
   // pele: a luz atravessa a borda e aquece a sombra
   float l=dot(E,${LUMA});cor+=base*vec3(.42,.10,.05)*carne*(smoothstep(1.0,.25,l)*.30+fr*${nova ? '.3' : '.55'});
   // olho e dente são molhados
@@ -43,13 +43,13 @@ export function vestirFight(grupo) {
   ${tipo === 'cabelo' ? `
   // reflexo comprido, atravessado no sentido dos fios
   vec3 H=normalize(normalize(vec3(-.25,.85,.55))+V);float nh=max(dot(normal,H),0.);cor+=base*vec3(1.,.86,.62)*(pow(nh,14.)*.42+pow(nh,60.)*.35);` : ''}
-  ${tipo === 'cabelo' ? `cor=max(mix(vec3(dot(cor,${LUMA})),cor,1.06),0.);` : ''}
+  ${tipo === 'cabelo' ? `cor=max(mix(vec3(dot(cor,${LUMA})),cor,${r46 ? '.86' : '1.06'}),0.);` : ''}
   ${tipo === 'polo' ? `cor+=vec3(.05,.06,.12)*pow(1.-nv,2.)*(.25+.5*E);` : ''}
   outgoingLight=cor+contra+reflectedLight.directSpecular*${tipo === 'pele' ? '.22' : tipo === 'tenis' ? '.3' : '.12'}+totalEmissiveRadiance;
 }
 #include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => 'fight-' + tipo + (nova ? '-45' : '') + (rosto ? '-rosto' : ''); m.needsUpdate = true;
+    m.customProgramCacheKey = () => 'fight-' + tipo + (r46 ? '-46' + mat46 : nova ? '-45' : '') + (rosto ? '-rosto' : ''); m.needsUpdate = true;
   });
 }
 

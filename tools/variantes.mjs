@@ -9,7 +9,7 @@ export function variante(nome = 'fight') {
 
 export function fonte(nome, versao = 'fight') {
   if (nome === 'fernandinho' && versao === 'fight') {
-    return 'personagens/fernandinho-3d/modelo/fight/r45/animado.glb';
+    return 'personagens/fernandinho-3d/modelo/fight/r46/animado.glb';
   }
   const pasta = variante(versao) === 'fight' ? 'fight/' : '';
   return `personagens/${nome}-3d/modelo/${pasta}${nome}_jogo.glb`;
@@ -26,12 +26,12 @@ export function modelos(versao) {
     const de = fonte(nome, versao);
     if (!fs.existsSync(de)) throw Error('Modelo ausente: ' + de + '. Rode git submodule update --init');
     if (id === 'f' && versao === 'fight') {
-      // A malha da R45 já passou pela redução e pela compressão meshopt.
+      // A malha da R46 já passou pela redução e pela compressão meshopt.
       const glb = fs.readFileSync(de);
       const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
       const info = json.scenes[json.scene].extras;
-      if (info?.variante !== 'fight' || info.revisao !== 'R45' || info.luz !== 'Cycles' || !info.blendSha256) {
-        throw Error('Fernandinho Fight exige o GLB R45 da arena. Atualize os submódulos.');
+      if (info?.variante !== 'fight' || info.revisao !== 'R46' || info.luz !== 'Cycles' || !info.blendSha256) {
+        throw Error('Fernandinho Fight exige o GLB R46 da arena. Atualize os submódulos.');
       }
       fs.writeFileSync(pasta + '/fernandinho.glb', glb);
       fs.rmSync(pasta + '/fernandinho.glb.sha256', {force:true});
