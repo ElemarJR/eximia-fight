@@ -43,7 +43,7 @@ export function vestirFight(grupo) {
   ${tipo === 'cabelo' ? `
   // reflexo comprido, atravessado no sentido dos fios
   vec3 H=normalize(normalize(vec3(-.25,.85,.55))+V);float nh=max(dot(normal,H),0.);cor+=base*vec3(1.,.86,.62)*(pow(nh,14.)*.42+pow(nh,60.)*.35);` : ''}
-  ${tipo === 'cabelo' ? `cor=max(mix(vec3(dot(cor,${LUMA})),cor,${r46 ? '.86' : '1.06'}),0.);` : ''}
+  ${tipo === 'cabelo' ? `cor=max(mix(vec3(dot(cor,${LUMA})),cor,${r46 ? '.96' : '1.06'}),0.);` : ''}
   ${tipo === 'polo' ? `cor+=vec3(.05,.06,.12)*pow(1.-nv,2.)*(.25+.5*E);` : ''}
   outgoingLight=cor+contra+reflectedLight.directSpecular*${tipo === 'pele' ? '.22' : tipo === 'tenis' ? '.3' : '.12'}+totalEmissiveRadiance;
 }
