@@ -7,7 +7,7 @@ const sv = (k) => { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); }
 const mix = (a, b, k) => { const r = {}; for (const i in a) r[i] = a[i] + (b[i] - a[i]) * k; return r; };
 const XE = 6.05, XF = 9.95; // no círculo, perto um do outro; no corte, cada um já está no lugar da luta
 // sons da cena, por instante
-export const SONS = [[0.62, 'voo'], [TEMPOS.lado, 'giro'], [TEMPOS.abre + 0.1, 'abre'], [TEMPOS.arranca, 'arranca']];
+export const SONS = [[0.62, 'voo'], [0.95, 'giro'], [TEMPOS.abre + 0.1, 'abre'], [TEMPOS.arranca, 'arranca']];
 export class Abertura {
   constructor(cena) {
     const g = this.g = new T.Group(); g.visible = false; cena.add(g); const ferro = new T.MeshStandardMaterial({ color: 0x0b0c1c, roughness: 0.55, metalness: 0.6 }), L = 0.36, torre = new T.Group(); torre.position.set(12.3, 0, 7.6); torre.rotation.y = 0.5; g.add(torre);
@@ -23,7 +23,9 @@ export class Abertura {
     // luminária pendente, do outro lado do quadro
     const lu = this.lum = new T.Group(); lu.position.set(14.2, 9.6, 1.6); const cu = new T.Mesh(new T.CylinderGeometry(0.1, 0.62, 0.72, 28, 1, true), new T.MeshStandardMaterial({ color: 0x0a0b18, side: T.DoubleSide, roughness: 0.4 })), bu = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), lente), fi = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 4, 6), ferro); bu.position.y = -0.24; fi.position.y = 2.3; lu.add(cu, bu, fi); g.add(lu);
     // riscos ciano em volta do Fernandinho
-    const mr = this.mr = new T.MeshBasicMaterial({ color: new T.Color(0x35f0ee).multiplyScalar(1.7), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }); this.riscos = [];
+    const mr = this.mr = new T.ShaderMaterial({ uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, // pincelada: engrossa no meio e some nas pontas
+      vertexShader: 'varying float u;void main(){u=uv.x;float g=pow(max(1e-4,sin(3.14159*u)),.7);vec3 c=position;c+=normal*.02*g-normal*.015;gl_Position=projectionMatrix*modelViewMatrix*vec4(c,1.);}',
+      fragmentShader: 'uniform float k;varying float u;void main(){float f=smoothstep(0.,.45,u)*smoothstep(1.,.86,u);gl_FragColor=vec4(mix(vec3(.05,.75,1.),vec3(.45,1.7,1.65),f)*f*k*1.5,1.);}' }); this.riscos = [];
     for (const [r, y, a, v] of [[0.74, 0.78, 3.4, 9], [0.9, 0.98, 2.3, -7.5], [0.66, 1.2, 2.8, 11], [0.98, 0.5, 1.7, 8]]) { const o = new T.Mesh(new T.TorusGeometry(r, 0.017, 6, 60, a), mr); o.userData = { y, v }; g.add(o); this.riscos.push(o); }
   }
   // o que está acontecendo no instante t: posições, poses, câmera, linhas de velocidade
@@ -32,9 +34,10 @@ export class Abertura {
     R.e = { x: corte ? 4 : XE, y: 0 }; R.f = { x: corte ? 12 : XF, y: 0 };
     let corre; const calmoE = P({ qy: 0.72, tr: 2, bD: 6, aD: 14, bE: -4, aE: 12, pD: 7, cD: -6, pE: -8, cE: -6, mk: 80, cab: -2 }), baixo = P({ qy: 0.50, tr: 58, cab: -46, bD: -40, aD: 72, oD: 10, bE: 64, aE: 70, pD: 84, cD: -92, pE: -58, cE: -16, mk: 40, inc: -10 });
     corre = P({ qy: 0.56, tr: 62, cab: -46, bD: 64, aD: 58, bE: -64, aE: 60, pD: 84, cD: -70, pE: -52, cE: -92, mk: 120 });
-    const braco = P({ qy: 0.72, tr: 0, bD: -4, aD: 34, bE: 10, aE: 70, pD: 8, pE: -10, lx: 0.1, ly: 0.26, la: 78, lt: -90 }), gira = P({ qy: 0.68, tr: -8, bD: 60, aD: 40, bE: 20, aE: 80, pD: 18, cD: -12, pE: -18, lx: 0.36, ly: 0.36, la: 24, lt: -90 }), aberto = P({ qy: 0.71, tr: 4, bD: 46, aD: 58, bE: 46, aE: 58, pD: 9, pE: -11, lx: 0.38, ly: 0.24, la: 2, lt: 8, cab: 6 });
-    R.pf = t < M.lado ? braco : t < M.abre ? gira : aberto; R.pe = calmoE; R.caraE = 'riso'; R.caraF = t > M.abre ? 'riso' : 'briga';
-    if (t > M.lado && t < M.abre + 0.1) R.giroF = Math.PI * 2 * sv(faixa(t, M.lado, M.abre + 0.1));
+    const braco = P({ qy: 0.72, tr: 0, bD: 24, aD: 80, bE: 0, aE: 30, pD: 8, pE: -10, lx: 0.1, ly: 0.2, la: 0, lt: -90, cab: 4, ab: 1, es: 0.22 }), aberto = P({ qy: 0.71, tr: 4, bD: 46, aD: 58, bE: 46, aE: 58, pD: 9, pE: -11, lx: 0.38, ly: 0.24, la: 2, lt: 8, cab: 6 });
+    R.pf = t < M.abre - 0.04 ? braco : aberto; R.pe = calmoE; R.caraE = 'riso'; R.caraF = t > M.abre ? 'riso' : 'briga';
+    if (t > 0.75 && t < 1.42) R.giroF = Math.PI * 2 * sv(faixa(t, 0.75, 1.42)); // gira enquanto a câmera desce e para de frente, abraçado ao notebook
+    R.giroF += 0.42 * (1 - sv(faixa(t, M.abre - 0.1, M.abre + 0.12)));
     R.risco = sv(faixa(t, 0.7, 1.05)) * (1 - sv(faixa(t, M.abre + 0.1, M.abre + 0.55))); R.luz = sv(faixa(t, M.abre, M.abre + 0.25));
     if (!corte) { // do alto, desce em curva até a vista lateral
       const k = sv(faixa(t, M.mergulho - 0.25, M.lado)), lento = t * 0.35, d = 6.25 * Math.max(1, 1.62 / as), a = V(15.6 - lento, 13.2 - lento * 0.8, 8.4), m = V(16.4, 5.2, 11.6), b = V(8 - 0.12 * faixa(t, M.lado, M.corte), 1.22, d + 0.2 - 0.35 * faixa(t, M.lado, M.corte)), u = 1 - k;
@@ -45,6 +48,6 @@ export class Abertura {
     }
     return R;
   }
-  mostrar(R, t, tempo) { this.g.visible = true; this.g.children.forEach((o) => { if (!this.riscos.includes(o)) o.visible = !R.lado; }); this.lum.rotation.z = Math.sin(tempo * 1.3) * 0.03; this.mr.opacity = R.risco || 0; const q = R.quente || 0; this.feixe.uniforms.k.value = q; this.poca.material.opacity = 0.6 * q; for (const o of this.riscos) { o.visible = R.risco > 0.01; o.position.set(R.f.x, o.userData.y, 0); o.rotation.set(Math.PI / 2 + 0.16 * Math.sin(o.userData.v), 0.12, t * o.userData.v); } }
+  mostrar(R, t, tempo) { this.g.visible = true; this.g.children.forEach((o) => { if (!this.riscos.includes(o)) o.visible = !R.lado; }); this.lum.rotation.z = Math.sin(tempo * 1.3) * 0.03; this.mr.uniforms.k.value = R.risco || 0; const q = R.quente || 0; this.feixe.uniforms.k.value = q; this.poca.material.opacity = 0.6 * q; for (const o of this.riscos) { o.visible = R.risco > 0.01; o.position.set(R.f.x, o.userData.y, 0); o.rotation.set(Math.PI / 2 + 0.16 * Math.sin(o.userData.v), 0.12, t * o.userData.v); } }
   esconder() { this.g.visible = false; }
 }

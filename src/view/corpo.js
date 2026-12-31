@@ -22,6 +22,8 @@ class Mola { constructor(w, z) { this.w = w; this.z = z; this.x = 0; this.v = 0;
 export class Corpo {
   constructor(quem) { this.E = quem === 'e'; this.fase = 0; this.m = 0; this.r = 0; this.pw = 0; this.ex = {}; this.pe = { D: {}, E: {} }; this.tr = new Mola(11, 0.4); this.cab = new Mola(14, 0.34); this.qy = new Mola(17, 0.46); this.br = new Mola(12, 0.36); this.cx = new Mola(15, 0.24); this.cy = new Mola(17, 0.22); this.lap = new Mola(15, 0.3); this.pisadas = []; }
   zera() { for (const k of ['tr', 'cab', 'qy', 'br', 'cx', 'cy', 'lap']) this[k].zera(); this.pe.D.ok = this.pe.E.ok = false; this.pw = this.m = 0; this.ex = {}; this.va = this.vya = 0; this.ea = null; }
+  // pancada: o tronco e a cabeça vão para trás e voltam, os joelhos cedem e o cabelo balança. f: de 0 a 1
+  tranco(f) { this.tr.v -= 210 * f; this.cab.v -= 330 * f; this.qy.v -= 1.7 * f; this.br.v += 200 * f; this.cx.v -= 3.4 * f; this.cy.v += 2.2 * f; this.lap.v -= 170 * f; }
   // o: lutador. vivo: falso nos quadros de anime, na abertura e no menu, onde a pose vem pronta
   passo(o, dt, tempo, x, vivo) {
     this.vivo = vivo; this.o = o; this.dt = dt; this.tempo = tempo; this.pisadas.length = 0; if (!vivo) { this.zera(); this.xa = x; this.da = o.dir; return; }

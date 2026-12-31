@@ -55,6 +55,8 @@ const CARA = {
   riso: { mouthSmile: 1, browOuterUp: 0.55, browInnerUp: 0.6, eyeSquint: 0.45, mouthUpperUp: 0.45, jawOpen: 0.16 },
   apagado: { eyeBlink: 1, jawOpen: 0.14, browInnerUp: 0.3 },
 };
+// onde fica o notebook abraçado, a partir do quadril, e cada mão nele: ponto na tampa (fundo, altura, comprimento) e para onde vão os dedos
+const ABRACO = { k: 1.02, x: .07, y: .0, z: -.39, D: [-.09, .075, .10, .5, -.1, -.9], E: [.13, .075, -.07, .5, 0, .9] };
 export function cara(l, luta, Q) {
   if (Q) return Q.qual === 'empurrao' && l.id === 'e' ? CARA.mudoDor : CARA.mudo; // nos quadros de anime, olhos e boca são desenhados
   const F = luta.fimRound; if (F && F.vencedor === l.id) return CARA.riso; if (F && F.motivo === 'nocaute' && F.vencedor !== l.id && F.vencedor !== 'empate' && l.est !== 'lancado') return F.vencedor === 'e' ? (F.t > 44 ? CARA.gargalha : CARA.tonto) : CARA.apagado;
@@ -278,6 +280,14 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       pos.y += alto * 0.31;
       pos.x += (1 - alto) * T.MathUtils.smoothstep(a.ly, 0.48, 0.70) * 0.21;
     }
+    // abraço da ficha: fechado e em pé contra o quadril, um antebraço por cima e a outra mão na borda de baixo
+    const abraco = this.r43 ? T.MathUtils.smoothstep(a.ab, .15, .85) : 0;
+    if (abraco > 0) {
+      lap.scale.lerp(this.s.setScalar(ABRACO.k), abraco);
+      const cima = new T.Vector3(.30, .10, -.95).normalize(), ao = new T.Vector3(.95, -.30, 0); ao.addScaledVector(cima, -ao.dot(cima)).normalize();
+      const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(cima, ao), cima, ao));
+      pos.lerp(V(ossos.quadril, new T.Vector3()).add(new T.Vector3(ABRACO.x, ABRACO.y, ABRACO.z)), abraco); qL.slerp(q, abraco);
+    }
     const X = new T.Vector3(1, 0, 0).applyQuaternion(qL), Y = new T.Vector3(0, 1, 0).applyQuaternion(qL), Z = new T.Vector3(0, 0, 1).applyQuaternion(qL), H = {};
     for (const [s, z] of [['D', 1], ['E', -1]]) {
       if (s === 'D' && a.so > 0.5) { (this.punho ||= {}).D = 1; continue; } const vira = Math.cos(a.lr * Math.PI / 180) < -0.2 ? -1 : 1, m = this.maoRep[s], dig = s === 'D' ? a.tc : 0, por = Math.max(a.pm, dig), S = V(ossos['braco' + s]), l1 = V(ossos['ante' + s]).distanceTo(S), l2 = V(ossos['mao' + s]).distanceTo(V(ossos['ante' + s]));
@@ -298,13 +308,19 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
         p.y -= .016 * (1 - guarda);
         p.z *= 1.04;
       }
+      if (abraco > .5) {
+        // D cruza a barriga e pousa na tampa. E desce por fora e segura a borda
+        const f = s === 'D' ? ABRACO.D : ABRACO.E, d = new T.Vector3(f[3], f[4], f[5]), n = Y.clone().negate(); d.addScaledVector(n, -d.dot(n)).normalize();
+        R.setFromRotationMatrix(base(d, n).multiply(base(m.dir, m.nor.clone().addScaledVector(m.dir, -m.nor.dot(m.dir)).normalize()).transpose()));
+        p.set(f[0], f[1], f[2]);
+      }
       // a troca de pegada é gradual: guarda o ponto e o giro em relação ao laptop
       const g = (this.pega ||= {})[s], rel = qL.clone().invert().multiply(R); if (g && !this.seco) { g.p.lerp(p, 0.35); g.q.slerp(rel, 0.35); } else this.pega[s] = { p: p.clone(), q: rel.clone() };
       p.copy(this.pega[s].p); R.copy(qL).multiply(this.pega[s].q); if (dig > 0.5) p.add(this.s.set(a.du, a.dv, a.dw));
       H[s] = { S, l1, l2, R, alvo: p.applyQuaternion(qL).sub(m.off.clone().applyQuaternion(R)), dig, por };
     }
     for (let n = 0; n < 4; n++) for (const s in H) { const h = H[s], d = this.s.copy(pos).add(h.alvo).sub(h.S), f = d.length() - (h.l1 + h.l2) * 0.985; if (f > 0) pos.addScaledVector(d.normalize(), -f); }
-    const mundo = this.v.copy(pos).applyMatrix4(b.raiz.matrixWorld); lap.parent.worldToLocal(mundo); lap.position.copy(mundo); lap.updateMatrixWorld(true);
+    const mundo = this.v.copy(pos).applyMatrix4(b.raiz.matrixWorld); lap.parent.worldToLocal(mundo); lap.position.copy(mundo); if (abraco > 0) { const P = lap.parent.getWorldQuaternion(this.q2).invert(); lap.quaternion.copy(P.multiply(b.raiz.getWorldQuaternion(this.q3)).multiply(qL)); } lap.updateMatrixWorld(true);
     const qz = new T.Quaternion(), poe = (o, q) => { this.m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(this.s, this.q2, new T.Vector3()); o.quaternion.copy(this.q2.invert().multiply(q)); o.updateMatrixWorld(true); };
     for (const [s, z] of [['D', 1], ['E', -1]]) {
       const h = H[s]; if (!h) continue; const W = pos.clone().add(h.alvo), d = W.clone().sub(h.S), L = Math.max(Math.abs(h.l1 - h.l2) + 0.01, Math.min(d.length(), h.l1 + h.l2 - 0.001)); d.normalize();
@@ -316,7 +332,7 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
       const dA = C.clone().sub(h.S).normalize(), dB = W.clone().sub(C).normalize(); osso('braco' + s, dA, 0);
       // metade do giro do punho fica no antebraço, para a pele não torcer num ponto só
       const q0 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(dB.clone().negate(), eixo).normalize(), dB.clone().negate(), eixo)).multiply(rep['ante' + s].al), rel = h.R.clone().multiply(q0.invert()), w = 2 * Math.atan2(rel.x * dB.x + rel.y * dB.y + rel.z * dB.z, rel.w), tv = Math.atan2(Math.sin(w), Math.cos(w)), G0 = this.gira ||= {}, g0 = this.seco || G0[s] === undefined ? tv : G0[s]; let ta = tv + 2 * Math.PI * Math.round((g0 - tv) / (2 * Math.PI)); if (Math.abs(ta) > 4) ta = tv; const tw = G0[s] = g0 + (ta - g0) * (this.seco ? 1 : 0.4); osso('ante' + s, dB, tw * (this.r43 ? .48 : .55));
-      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? (this.r43 ? -.065 : -.197) : 0.06) : this.fight ? (a.lt < -60 ? .77 : -.24) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
+      poe(ossos['mao' + s], h.R.clone().multiply(this.maoRep[s].q)); const pu = abraco > .5 ? (s === 'D' ? .22 : .62) : h.dig > 0.5 ? 0.28 : h.por > 0.5 ? (this.fight && a.pm > .5 ? (this.r43 ? -.065 : -.197) : 0.06) : this.fight ? (a.lt < -60 ? .77 : -.24) : a.lt < -40 ? 0.16 : 0.42; this.punho ||= {}; this.punho[s] = this.seco ? pu : (this.punho[s] ?? pu) + (pu - (this.punho[s] ?? pu)) * 0.35;
     }
   }
   prepararCabelo() {
