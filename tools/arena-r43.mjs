@@ -124,7 +124,7 @@ for (const nome of new Set(partes.map((p) => p.mesh))) {
     .setAttribute('JOINTS_0', attr(j, 'VEC4'));
   if (fios) {
     p.setAttribute('TEXCOORD_0', attr(canais.at(-1), 'VEC2'));
-    mat.setBaseColorTexture(fibra(d, path.join(pasta, 'fibra.png')));
+    mat.setBaseColorTexture(fibra(d, path.join(pasta, 'fibra.jpg')));
   }
   const m = d.createMesh(nome).addPrimitive(p);
   if (alvos.length) {

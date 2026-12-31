@@ -171,7 +171,8 @@ test('a Arena e o Estúdio usam o mesmo atlas das mechas da R43', async () => {
     const raiz = (await io.read(arq)).getRoot();
     const textura = raiz.listTextures().find((t) => t.getName() === 'Fibras');
     assert.ok(textura, arq);
-    assert.deepEqual(textura.getSize(), [1600, 1600]);
+    assert.deepEqual(textura.getSize(), [3072, 4096]);
+    assert.equal(textura.getMimeType(), "image/jpeg");
     return textura.getImage();
   };
   const estudio = caminho.replace('animado.glb', 'estudio/Livre.glb');

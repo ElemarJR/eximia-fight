@@ -1,6 +1,7 @@
 // Veste um modelo GLB no esqueleto de poses do jogo. O modelo segue as poses de boneco.js, qualquer que seja o nome ou a pose de origem dos ossos.
 // Aceita modelo com esqueleto próprio ou sem nenhum: sem esqueleto, cria ossos e pesos a partir das proporções. Trabalha sempre numa cópia.
 import * as T from 'three';
+import { luzDosFios } from '../../personagens/fernandinho-3d/modelo/fight/r43/fios.js';
 import { notebook, defesa43 } from '../../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
 
 import { NOMES, limpo } from './nomes.js';
@@ -117,6 +118,7 @@ export class Personagem {
         m.color.setRGB(1, 1, 1);
         m.roughness = .93;
         m.onBeforeCompile = shader => {
+          luzDosFios(shader);
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <opaque_fragment>',
             `outgoingLight = mix(diffuseColor.rgb + totalEmissiveRadiance, outgoingLight, .08);
