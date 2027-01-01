@@ -26,11 +26,11 @@ const pontosDe = (no, alvo) => {
   const pele = no.getSkin(), m = new THREE.Matrix4().fromArray(pele.listJoints()[0].getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(pele.getInverseBindMatrices().getElement(0, [])));
   return Array.from({ length: base.getCount() }, (_, i) => { base.getElement(i, a); if (t) t.getElement(i, b); return new THREE.Vector3(a[0] + b[0], a[1] + b[1], a[2] + b[2]).applyMatrix4(m).toArray(); });
 };
-test('a R46 parte do Original e preserva rig, pesos e expressões', async () => {
+test('a R47 parte do Original e preserva rig, pesos e expressões', async () => {
   const root = await abrir(), cena = root.getDefaultScene();
   assert.deepEqual(cena.getExtras(), {
     variante: 'fight',
-    revisao: 'R46',
+    revisao: 'R47',
     base: 'Original',
     luz: 'Cycles',
     blendSha256: 'e9a98a024d4518461eb225e63014262d53422fbd604d51aa1abd08e4ba325a2a',
@@ -154,7 +154,7 @@ test('a pegada do Blender mantém as falanges junto à borda e permite mover os 
   assert.deepEqual(pegada.parent.position.toArray(), [0, 0, 0]);
   assert.deepEqual(pegada.parent.scale.toArray(), [1, 1, 1]);
 });
-test('o cabelo da R46 é castanho em toda a textura, sem tinta de pele', async () => {
+test('o cabelo da R47 é castanho em toda a textura, sem tinta de pele', async () => {
   const { default: sharp } = await import('sharp');
   const cabelo = (await abrir()).listMeshes().find((m) => m.getName() === 'cabelo').listPrimitives()[0];
   const d = await sharp(cabelo.getMaterial().getBaseColorTexture().getImage()).removeAlpha().raw().toBuffer();
@@ -162,12 +162,12 @@ test('o cabelo da R46 é castanho em toda a textura, sem tinta de pele', async (
   for (let i = 0; i < d.length; i += 3) if (!(d[i] >= d[i + 1] && d[i + 1] >= d[i + 2] && d[i + 1] > 0.6 * d[i])) fora++;
   assert.ok(fora / (d.length / 3) < 0.01, `${fora} pontos fora do castanho`);
 });
-test('no choque da R46 as mechas saem da cabeça; em repouso ficam recolhidas', async () => {
+test('no choque da R47 as mechas saem da cabeça; em repouso ficam recolhidas', async () => {
   const cabelo = (await abrir()).listNodes().find((n) => n.getMesh()?.getName() === 'cabelo');
   const topo = (v) => v.reduce((m, p) => Math.max(m, p[1]), 0), a = topo(pontosDe(cabelo)), b = topo(pontosDe(cabelo, 'arrepio'));
   assert.ok(b > a + 0.15, `${a} -> ${b}`);
 });
-test('na R46 a barra da polo não acompanha o braço', async () => {
+test('na R47 a barra da polo não acompanha o braço', async () => {
   const no = (await abrir()).listNodes().find((n) => n.getMesh()?.getName() === 'camisa'), p = no.getMesh().listPrimitives()[0];
   const nomes = no.getSkin().listJoints().map((j) => j.getName()), J = p.getAttribute('JOINTS_0'), W = p.getAttribute('WEIGHTS_0'), j = [], w = [];
   let manga = 0, barra = 0;
@@ -179,7 +179,7 @@ test('na R46 a barra da polo não acompanha o braço', async () => {
   }
   assert.ok(manga > 800 && barra > 100, `${manga} na manga, ${barra} na barra`);
 });
-test('no susto da R46 a sobrancelha sobe por dentro, e a boca abre no susto e no choque', async () => {
+test('no susto da R47 a sobrancelha sobe por dentro, e a boca abre no susto e no choque', async () => {
   const ns = (await abrir()).listNodes(), acha = (n) => ns.find((o) => o.getMesh()?.getName() === n);
   for (const n of ['sobrancelha_E', 'sobrancelha_D']) {
     const media = (alvo, dentro) => { const v = pontosDe(acha(n), alvo).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0])), k = v.length >> 2, q = dentro ? v.slice(0, k) : v.slice(-k); return q.reduce((s, p) => s + p[1], 0) / k; };

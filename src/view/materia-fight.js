@@ -16,8 +16,8 @@ const LUMA = 'vec3(.3,.55,.15)', f = (x) => x.toFixed(3);
 
 export function vestirFight(grupo) {
   grupo.traverse((o) => {
-    if (!o.isMesh || !/R4[3456]$/.test(o.material.name) || o.material.userData.fight) return;
-    const m = o.material, tipo = tipoDe(o.name), c = TIPOS[tipo], rosto = o.name === 'cabeca', nova = /R4[56]$/.test(m.name), r46 = /R46$/.test(m.name) && o.name !== 'Pegada', mat46 = /^(olho|cilio)/.test(o.name) ? '1.' : /^(dentes)/.test(o.name) ? '.5' : '0.';
+    if (!o.isMesh || !/R4[3-7]$/.test(o.material.name) || o.material.userData.fight) return;
+    const m = o.material, tipo = tipoDe(o.name), c = TIPOS[tipo], rosto = o.name === 'cabeca', nova = /R4[5-7]$/.test(m.name), r46 = /R4[67]$/.test(m.name) && o.name !== 'Pegada', mat46 = /^(olho|cilio)/.test(o.name) ? '1.' : /^(dentes)/.test(o.name) ? '.5' : '0.';
     m.userData.fight = true; if (!r46 || m.map) m.color.setRGB(1, 1, 1); if (r46) { m.emissive.setRGB(0, 0, 0); m.emissiveMap = null; } m.roughness = c.aspereza; m.metalness = 0; m.envMapIntensity = 0.35; m.vertexColors = !r46 || !!o.geometry.attributes.color; o.receiveShadow = true;
     m.onBeforeCompile = (s) => {
       if (tipo === 'cabelo' && !nova) luzDosFios(s); // da R45 em diante a luz do cabelo vem das mechas

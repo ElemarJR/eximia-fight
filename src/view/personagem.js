@@ -93,7 +93,7 @@ export class Personagem {
     else { grupo = new T.Group(); cena.scale.multiplyScalar(esc); cena.position.set(-(cx.min.x + cx.max.x) / 2 * esc, -cx.min.y * esc, 0); grupo.add(cena); }
     // modelo olha para +Z; o boneco olha para +X
     this.giro = new T.Group(); this.giro.rotation.y = Math.PI / 2; this.giro.add(grupo); this.grupo = grupo; this.ossos = ossos; boneco.raiz.add(this.giro); boneco.raiz.updateMatrixWorld(true);
-    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && !/^cabelo(Fight|R4[3456])$/.test(m.name)) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
+    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && !/^cabelo(Fight|R4[3-7])$/.test(m.name)) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
     const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
     // O retrato Fight já contém luz de oclusão nas órbitas e na boca.
@@ -105,7 +105,7 @@ export class Personagem {
       });
     }
     this.uPisca = { value: 0 }; if (boneco.quem === 'f') { this.fight = boneco.fight = cena.userData.variante === "fight"; if (!this.fight) { this.acabar(); this.olhoGrande(.45,.115); } }
-    this.r43 = this.fight && /^R4[3456]$/.test(cena.userData.revisao);
+    this.r43 = this.fight && /^R4[3-7]$/.test(cena.userData.revisao);
     if (this.r43 && boneco.J.laptop) {
       const { laptop, tampa, tela } = boneco.J;
       tela.r43 = true;
