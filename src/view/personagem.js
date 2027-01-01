@@ -2,6 +2,7 @@
 // Aceita modelo com esqueleto próprio ou sem nenhum: sem esqueleto, cria ossos e pesos a partir das proporções. Trabalha sempre numa cópia.
 import * as T from 'three';
 import { vestirFight, metalDoNotebook } from './materia-fight.js';
+import { vestirElemarzinho, alvoZero } from './materia-elemarzinho.js';
 import { notebook, defesa43 } from '../../personagens/fernandinho-3d/modelo/fight/r43/notebook.js';
 
 import { NOMES, limpo } from './nomes.js';
@@ -93,9 +94,11 @@ export class Personagem {
     else { grupo = new T.Group(); cena.scale.multiplyScalar(esc); cena.position.set(-(cx.min.x + cx.max.x) / 2 * esc, -cx.min.y * esc, 0); grupo.add(cena); }
     // modelo olha para +Z; o boneco olha para +X
     this.giro = new T.Group(); this.giro.rotation.y = Math.PI / 2; this.giro.add(grupo); this.grupo = grupo; this.ossos = ossos; boneco.raiz.add(this.giro); boneco.raiz.updateMatrixWorld(true);
-    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && !/^cabelo(Fight|R4[3456])$/.test(m.name)) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
+    // a Fight do Elemarzinho tem materiais e expressões próprios
+    this.zero = cena.userData.cabeca === 'zero'; if (this.zero) { vestirElemarzinho(grupo); grupo.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); }
+    else grupo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material; if (m.map && !m.emissiveMap && !/^cabelo(Fight|R4[3456])$/.test(m.name)) { m.emissiveMap = m.map; m.emissive = new T.Color(0xffffff); if (/^(dentes|gengiva|lingua|boca)/.test(o.name)) { m.roughness = 0.85; m.envMapIntensity = 0; } m.emissiveIntensity = /tenis|sola|cadarco|calca/.test(m.name) && boneco.quem === 'f' ? 0.04 : /^dentes/.test(o.name) ? (boneco.quem === 'f' ? 1 : 0.8) : /^olho_/.test(o.name) ? 0.34 : boneco.quem === 'f' && /^(cabeca|orelha)/.test(o.name) ? 0.24 : 0.16; } } }); // roupa escura em palco escuro: um pouco de luz própria
     // pele: um pouco mais clara e com a borda rosada, como luz que atravessa
-    const vistos = new Set(); grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
+    const vistos = new Set(); if (!this.zero) grupo.traverse((o) => { const m = o.isMesh && o.material; if (!m || vistos.has(m) || !/^(braco|cabeca|orelha)/.test(o.name)) return; vistos.add(m); m.color.setRGB(1.08, 1.24, 1.28); m.roughness = Math.max(0.42, m.roughness * 0.9); const antes = m.onBeforeCompile; m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <opaque_fragment>', 'float bp=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.4);outgoingLight+=diffuseColor.rgb*vec3(.55,.17,.12)*bp*(.35+.65*clamp(dot(outgoingLight,vec3(.6)),0.,1.));\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pele'; });
     // O retrato Fight já contém luz de oclusão nas órbitas e na boca.
     if (boneco.quem === 'f' && cena.userData.variante === 'fight') {
       grupo.traverse(o => {
@@ -236,7 +239,9 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
   }
   // cabelo e barra da camisa atrasam em relação ao corpo
   balancar(corpo) {
-    if (!this.bal) { this.bal = []; this.grupo.traverse((o) => { const cab = /^cabelo$/.test(o.name), cam = /^(camisa|camiseta)$/.test(o.name); if (!o.isMesh || (!cab && !cam)) return; o.geometry.computeBoundingBox(); const B = o.geometry.boundingBox, u = { value: new T.Vector3() }, y0 = B.min.y, y1 = B.max.y, H = y1 - y0, m = o.material, antes = m.onBeforeCompile, ch = m.customProgramCacheKey?.bind(m); m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.uniforms.uBal = u; h.vertexShader = 'uniform vec3 uBal;\n' + h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{float bl=${cab ? `smoothstep(${(y0 + H * 0.35).toFixed(4)},${y1.toFixed(4)},position.y)` : `1.-smoothstep(${y0.toFixed(4)},${(y0 + H * 0.3).toFixed(4)},position.y)`};transformed+=uBal*bl*${(H).toFixed(4)};}`); }; const nome = 'bal' + o.name + this.b.quem; m.customProgramCacheKey = () => nome; m.needsUpdate = true; this.bal.push({ u, cab }); }); }
+    if (!this.bal) { this.bal = []; const malha = this.grupo.getObjectByName('camiseta'); this.grupo.traverse((o) => { const cab = /^cabelo$/.test(o.name), cam = /^(camisa|camiseta|camiseta_\w+)$/.test(o.name); if (!o.isMesh || (!cab && !cam)) return; const ref = /^camiseta_/.test(o.name) ? malha : o; ref.geometry.computeBoundingBox(); const B = ref.geometry.boundingBox, u = { value: new T.Vector3() };
+      // gola e costura seguem a faixa da camiseta, medida na pose de repouso: cada malha compactada tem a própria escala
+      const K = ref === o ? null : [ref.userData.rep, o.userData.rep].map((m) => [m.elements[5], m.elements[13]]), loc = (y) => K ? (y * K[0][0] + K[0][1] - K[1][1]) / K[1][0] : y, y0 = loc(B.min.y), y1 = loc(B.max.y), H = y1 - y0, m = o.material, antes = m.onBeforeCompile, ch = m.customProgramCacheKey?.bind(m); m.onBeforeCompile = (h, r) => { antes?.call(m, h, r); h.uniforms.uBal = u; h.vertexShader = 'uniform vec3 uBal;\n' + h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{float bl=${cab ? `smoothstep(${(y0 + H * 0.35).toFixed(4)},${y1.toFixed(4)},position.y)` : `1.-smoothstep(${y0.toFixed(4)},${(y0 + H * 0.3).toFixed(4)},position.y)`};transformed+=uBal*bl*${(H).toFixed(4)};}`); }; const nome = 'bal' + o.name + this.b.quem; m.customProgramCacheKey = () => nome; m.needsUpdate = true; this.bal.push({ u, cab }); }); }
     const L = (v, m) => Math.max(-m, Math.min(m, v)); for (const q of this.bal) q.cab ? q.u.value.set(0, L(corpo.vivo ? corpo.cy.x : 0, 0.16), L(corpo.vivo ? corpo.cx.x : 0, 0.12)) : q.u.value.set(0, Math.max(-0.01, L(corpo.vivo ? corpo.cy.x : 0, 0.12)) * 0.8, L(corpo.vivo ? corpo.cx.x : 0, 0.06) * 0.6);
   }
   // braço de desenho animado: estica no quadro de anime
@@ -426,6 +431,11 @@ float pr=944.-vRep.y*500.,px=abs(vRep.x*500.-.6)-39.,pk=uPisca*step(.12,vRep.z)*
         }
       }
       return;
+    }
+    if (this.zero) {
+      // os nomes de CARA são os mesmos; muda a tabela de expressões
+      const nome = Object.keys(CARA).find((n) => CARA[n] === base);
+      for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n]; f.morphTargetInfluences[i] += (alvoZero(nome, f.name, n, pisca) - f.morphTargetInfluences[i]) * (n === 'piscar' ? Math.max(k, 0.55) : k); } return;
     }
     for (const f of this.faces) for (const n in f.morphTargetDictionary) { const i = f.morphTargetDictionary[n], x = PARES.exec(n), c = x ? x[1] : n, v = c === 'eyeBlink' ? Math.max(alvo.eyeBlink || 0, pisca) : (alvo[c] || 0) * (this.fight ? GANHO_FIGHT[c] ?? 1 : l.id === 'f' ? GANHO[c] ?? 1 : 1); f.morphTargetInfluences[i] += (v - f.morphTargetInfluences[i]) * (c === 'eyeBlink' ? Math.max(k, 0.55) : k); if (c === 'eyeBlink' && f.name === 'cabeca') { const p = Math.min(1, Math.max(0, (f.morphTargetInfluences[i] - 0.25) / 0.55)); this.uPisca.value = p * p * (3 - 2 * p); } }
   }
