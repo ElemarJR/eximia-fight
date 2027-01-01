@@ -216,14 +216,14 @@ function principal() {
   function medir(bruto, dt) {
     const m = medida; m.t += bruto; cena.cine.passo(dt / 1000, true); acum += dt * cena.cine.ritmo; let n = 0; while (acum >= PASSO - 0.01 && n++ < 15) { acum -= PASSO; if (luta.fimRound && luta.fimRound.t > 60) { if (luta.partida.fim) { luta = new Luta(42 + ++m.n); ia = new Fernandinho('pleno', 42 + m.n); robo = new Robo('equilibrado', 42 + m.n); } else luta.proximoRound(); ia.zerar(); cena.st.fim = false; cena.reiniciar(); ant = foto(); } tick(); } if (n > 15) acum = 0;
     hud(); pintar(1); if (m.t < AQUECE) { m.sim.length = 0; } else m.qs.push(bruto); $('cartao').textContent = m.t < AQUECE ? 'Aquecendo…' : `Medindo: ${Math.ceil((AQUECE + DURA - m.t) / 1000)} s`;
-    if (document.hidden) m.oculta = true; if (m.t >= AQUECE + DURA) laudo();
+    if (document.hidden || bruto > 1000) m.oculta = true; if (m.t >= AQUECE + DURA) laudo();
   }
   function fecharMedida() { cena.fixa = false; medida = null; robo = null; tamanho(); aplicarOpcoes(); }
   function laudo() {
     const m = medida, q = [...m.qs].sort((a, b) => a - b), s = [...m.sim].sort((a, b) => a - b), md = (v) => v.reduce((a, b) => a + b, 0) / v.length, p = (v, k) => v[Math.min(v.length - 1, Math.floor(v.length * k))]; let placa = 'não informada';
     try { const g = cena.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); placa = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); } catch { /* sem acesso */ }
     const ln = [['Quadros medidos', q.length], ['Média por quadro', `${md(q).toFixed(2)} ms (limite 16,7)`], ['Percentil 99', `${p(q, 0.99).toFixed(2)} ms (limite 25)`], ['Pior quadro', `${q[q.length - 1].toFixed(2)} ms (limite 50)`], ['Simulação, média por passo', `${md(s).toFixed(3)} ms (limite 2)`], ['Simulação, percentil 99', `${p(s, 0.99).toFixed(3)} ms`], ['Memória', performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB` : 'não informada pelo navegador'], ['Qualidade', ['Leve', 'Média', 'Alta'][cena.qual]], ['Resolução', '1920 x 1080'], ['Placa de vídeo', placa], ['Navegador', navigator.userAgent]];
-    if (m.oculta) ln.unshift(['Atenção', 'a aba ficou escondida durante a medição; repita']); const txt = 'eximia FIGHT, medição de desempenho\n' + ln.map((a) => a.join(': ')).join('\n');
+    if (m.oculta) ln.unshift(['Atenção', 'a aba ficou escondida ou parada durante a medição; repita']); const txt = 'eximia FIGHT, medição de desempenho\n' + ln.map((a) => a.join(': ')).join('\n');
     fecharMedida(); casa(); $('mtab').innerHTML = ''; for (const [a, b] of ln) { const r = $('mtab').insertRow(); r.insertCell().textContent = a; r.insertCell().textContent = b; } $('mcop').onclick = () => copiar(txt, $('mcop')); mostrar('medida'); window.__laudo = txt;
   }
 
