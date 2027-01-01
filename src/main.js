@@ -324,4 +324,11 @@ function principal() {
     usarRobo: (p, s = 1) => { robo = p ? new Robo(p, s) : null; }, modo: () => ({ modo, tipo, telaAberta, inicio }),
   };
 }
-document.fonts.load('800 40px PJS').catch(() => {}).finally(() => document.fonts.ready.then(() => { document.getElementById('menu').style.display = 'flex'; const ja = new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 120); }); return ja.then(principal); })); // o menu aparece primeiro, e só então a cena é montada
+// sem WebGL 2 não há como desenhar a arena: avisa, em vez de deixar o menu sem resposta
+function semImagem(erro) {
+  let tem = false; try { tem = !!document.createElement('canvas').getContext('webgl2'); } catch { /* fica falso */ }
+  const p = document.createElement('p'), lista = document.querySelector('#menu .lista'); p.className = 'falha'; p.setAttribute('role', 'alert');
+  p.textContent = tem ? 'O jogo não conseguiu abrir. Recarregue a página para tentar de novo.' : 'Este navegador está sem os gráficos 3D (WebGL 2). Ative a aceleração de hardware nas configurações ou abra o jogo em outro navegador.';
+  lista.replaceWith(p); console.error(erro);
+}
+document.fonts.load('800 40px PJS').catch(() => {}).finally(() => document.fonts.ready.then(() => { document.getElementById('menu').style.display = 'flex'; const ja = new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 120); }); return ja.then(principal).catch(semImagem); })); // o menu aparece primeiro, e só então a cena é montada
