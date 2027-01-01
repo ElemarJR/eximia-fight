@@ -12,7 +12,7 @@
 | Telão | Redesenhado em vetor por código, a partir da arte de palco enviada pelo Elemar | Do Elemar | `src/view/texturas.js` |
 | Madeira, piso, janelas, rachaduras, poeira | Gerados por código | Próprio | `src/view/texturas.js` |
 | Sons e música | Sintetizados por código na hora | Próprio | `src/view/som.js` |
-| Modelo do Elemarzinho | [elemarzinho-3d](https://github.com/ElemarJR/elemarzinho-3d), submódulo | Do Elemar | `personagens/`, variante Fight simplificada dentro de `jogar/index.html` |
+| Modelo do Elemarzinho | [elemarzinho-3d](https://github.com/ElemarJR/elemarzinho-3d), submódulo | Do Elemar | `personagens/`, variante Fight, revisão F266, aliviada por `tools/aliviar-elemarzinho.mjs` dentro de `jogar/index.html` |
 | Imagem do Elemarzinho na página | Foto do modelo oficial, tirada na página dele | Do Elemar | `assets/img/elemarzinho.webp` |
 | Modelo do Fernandinho | [fernandinho-3d](https://github.com/ElemarJR/fernandinho-3d), submódulo. A cabeça parte do ICT-FaceKit (MIT) e as mãos do MakeHuman (CC0) | Do Elemar | `personagens/`, variante Fight simplificada dentro de `jogar/index.html` |
 | Imagem do Fernandinho na página | Foto do modelo oficial, tirada na página dele | Do Elemar | `assets/img/fernandinho.webp` |
