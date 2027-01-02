@@ -28,13 +28,13 @@ for (const nome of ['elemarzinho','fernandinho']) test(nome+' preserva os contra
   }
 });
 
-test('Elemarzinho da arena: F266 reduzida sem perder esqueleto, peças do rosto nem expressões',()=>{
+test('Elemarzinho da arena: F300 reduzida sem perder esqueleto, peças do rosto nem expressões',()=>{
   const a=ler(fonte('elemarzinho','fight')), b=ler('modelos/fight/elemarzinho.glb'), ossos=g=>g.skins[0].joints.map(i=>g.nodes[i].name).sort();
-  assert.equal(a.scenes[a.scene].extras.revisao,'F266');
-  assert.deepEqual(b.scenes[b.scene].extras,{variante:'fight',revisao:'F266',cabeca:'zero'});
+  assert.equal(a.scenes[a.scene].extras.revisao,'F300');
+  assert.deepEqual(b.scenes[b.scene].extras,{variante:'fight',revisao:'F300',cabeca:'zero'});
   for(const s of b.skins) for(const i of s.joints) assert.ok(ossos(a).includes(b.nodes[i].name));
   const alvos=n=>b.meshes.find(m=>m.name===n)?.extras?.targetNames;
-  assert.deepEqual(alvos('cabeca'),['sorriso','susto','esforco','fala','piscar']);
+  assert.deepEqual(alvos('cabeca'),['sorriso','susto','esforco','fala']); // na piscada só a pálpebra e o olho se mexem
   assert.deepEqual(alvos('palpebra_DE'),['sorriso','susto','esforco','piscar']);
   assert.deepEqual(alvos('sobrancelha'),['sorriso','susto','esforco']);
   for(const n of ['olho_D','olho_E','dentes','oculos','camiseta','calca','braco_D','tenis_E']) assert.ok(b.meshes.some(m=>m.name===n),n);

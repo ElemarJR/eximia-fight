@@ -1,5 +1,5 @@
 // node tools/aliviar-elemarzinho.mjs entrada.glb saida.glb -> versão leve da Fight livre do Elemarzinho.
-// A cabeça chega em 40 peças rígidas, presas ao osso, com a cor pintada nos vértices. Aqui elas viram poucas malhas,
+// A cabeça chega em dezenas de peças rígidas, presas ao osso, com a cor pintada nos vértices. Aqui elas viram poucas malhas,
 // uma por material, sem perder a cor nem as expressões. As animações saem: quem move o personagem é o jogo.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -27,25 +27,12 @@ const CABECA = [
 ];
 const CORPO = { pele_bracos: ['braco', 3600], jeans: ['calca', 5200], camiseta: ['camiseta', 8200], costura: ['camiseta_costura', 1500], gola: ['camiseta_gola', 1800], tenis_sola: ['sola', 1500], tenis_couro: ['tenis', 1500], ilhós: ['tenis_ilhos', 500], cadarço: ['tenis_cadarco', 700] };
 
-// Variações suaves de cor que o estúdio do personagem calcula por pixel (assets/versoes/personagem.js). Cabem nos vértices.
-const g = (x) => Math.exp(-x * x), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function pintar(x, y, z, c) {
-  const p = [x / .004044, y / .004044, z / .004044], a = Math.abs(p[0]), por = (k, v) => { for (let i = 0; i < 3; i++) c[i] *= 1 + k * v[i]; };
-  const frente = ss(16, 47, p[2]); por(-frente * (1 - ss(21, 30, Math.abs(a - 27))) * ss(-19, -6, p[1]) * (1 - ss(9, 18, p[1])), [.215, .354, .402]);
-  por((1 - ss(-79, -41, p[1])) * ss(-103, -80, p[1]), [.047, -.019, -.043]); por(frente * g((p[1] + 34 - .37 * (a - 43)) / 13) * g((a - 43) / 11), [.446, .274, .262]); por(ss(23, 54, p[1]), [-.067, -.008, .057]);
-  por(-g((p[1] + 68.5) / 7) * g(p[0] / 19) * frente, [.245, .254, .245]); por(g((p[1] + 55.45 - .004 * p[0] * p[0]) / 2.02) * g(p[0] / 11.84) * frente, [.31, .174, .129]);
-  por(ss(32, 57, a) * g((p[2] - 17) / 28) * g((p[1] + 26) / 27), [.126, .032, -.028]); por(-frente * g((p[1] + 40) / 4.3) * g(a / 13), [.288, .345, .344]);
-  por(-(1 - ss(-57, -19, p[2])) * (1 - ss(0, 40, p[1])), [.205, .349, .371]); por(g((p[1] - 18) / 35) * g((p[2] + 14) / 34) * ss(44, 62, a), [.221, .232, .271]);
-  por(frente * g((p[1] + 30) / 7) * g(a / 10), [.097, .04, .087]); por(g((p[1] + 47) / 13) * g((a - 56) / 10) * ss(12, 33, p[2]), [.334, .196, .131]);
-  por(-g((p[1] + 58) / 14) * g((a - 42) / 12) * frente, [.243, .276, .266]); por(g((p[1] + 45) / 9) * g((a - 24) / 11) * frente, [.221, .21, .192]);
-}
-
 // junta peças: posição, normal, cor e uma coluna por expressão (zero em quem não se mexe)
 function juntar(nos) {
   const J = { P: [], N: [], C: [], I: [], M: ALVOS.map(() => []), MN: ALVOS.map(() => []) };
   for (const no of nos) for (const p of no.getMesh().listPrimitives()) {
-    const v0 = J.P.length / 3, A = (s) => p.getAttribute(s), P = A('POSITION'), N = A('NORMAL'), C = A('COLOR_0'), m = p.getMaterial(), f = m.getBaseColorFactor(), e = [], pele = m.getName() === 'Pele', nomes = no.getMesh().getExtras().targetNames || [], T = p.listTargets();
-    for (let i = 0; i < P.getCount(); i++) { J.P.push(...P.getElement(i, e)); const [x, y, z] = e; J.N.push(...N.getElement(i, e)); const c = C ? C.getElement(i, []).slice(0, 3).map((q, k) => q * f[k]) : f.slice(0, 3); if (pele) pintar(x, y, z, c); J.C.push(...c);
+    const v0 = J.P.length / 3, A = (s) => p.getAttribute(s), P = A('POSITION'), N = A('NORMAL'), C = A('COLOR_0'), m = p.getMaterial(), f = m.getBaseColorFactor(), e = [], nomes = no.getMesh().getExtras().targetNames || [], T = p.listTargets();
+    for (let i = 0; i < P.getCount(); i++) { J.P.push(...P.getElement(i, e)); J.N.push(...N.getElement(i, e)); const c = C ? C.getElement(i, []).slice(0, 3).map((q, k) => q * f[k]) : f.slice(0, 3); J.C.push(...c);
       ALVOS.forEach((n, k) => { const t = T[nomes.indexOf(n)]; J.M[k].push(...(t ? t.getAttribute('POSITION').getElement(i, e) : [0, 0, 0])); J.MN[k].push(...(t?.getAttribute('NORMAL') ? t.getAttribute('NORMAL').getElement(i, e) : [0, 0, 0])); }); }
     for (const i of p.getIndices().getArray()) J.I.push(v0 + i);
   } return J;
@@ -57,7 +44,7 @@ function reduzir(J, tri, boca) {
   for (let i = 0; i < n; i++) { const o = i * q; for (let k = 0; k < 3; k++) { A[o + k] = J.N[i * 3 + k]; A[o + 3 + k] = Math.cbrt(Math.max(0, J.C[i * 3 + k])); } usa.forEach((u, j) => { for (let k = 0; k < 3; k++) A[o + 6 + j * 3 + k] = J.M[u][i * 3 + k] / lado * 12; }); }
   // os lábios se tocam em repouso e se separam na fala: ali nenhum ponto sai do lugar
   const trava = new Uint8Array(n); if (boca) for (let i = 0; i < n; i++) if (J.M.some((m) => Math.hypot(m[i * 3], m[i * 3 + 1], m[i * 3 + 2]) > .012)) trava[i] = 1;
-  const [I] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(J.I), P, 3, A, q, W, trava, tri * 3, 1, []); return I;
+  const [I] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(J.I), P, 3, A, q, W, trava, Math.min(tri * 3, J.I.length), 1, []); return I;
 }
 function compactar(J, I) { const de = new Map(), out = new Uint32Array(I.length); I.forEach((v, i) => { if (!de.has(v)) de.set(v, de.size); out[i] = de.get(v); }); const ord = [...de.keys()], pega = (a) => { const r = new Float32Array(ord.length * 3); ord.forEach((v, i) => { for (let k = 0; k < 3; k++) r[i * 3 + k] = a[v * 3 + k]; }); return r; }; return { P: pega(J.P), N: pega(J.N), C: pega(J.C), M: J.M.map(pega), MN: J.MN.map(pega), I: out }; }
 
@@ -87,7 +74,7 @@ for (const no of R.listNodes()) {
     const c = CORPO[p.getMaterial().getName()]; if (!c) throw Error('Material novo no corpo: ' + p.getMaterial().getName()); weldPrimitive(p);
     const P = Float32Array.from(p.getAttribute('POSITION').getArray()), N = p.getAttribute('NORMAL').getArray(), U = p.getAttribute('TEXCOORD_0')?.getArray(), C = p.getAttribute('COLOR_0'), n = P.length / 3, A = new Float32Array(n * 8), e = [];
     for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { A[i * 8 + k] = N[i * 3 + k]; } if (U) { A[i * 8 + 3] = U[i * 2]; A[i * 8 + 4] = U[i * 2 + 1]; } if (C) { C.getElement(i, e); for (let k = 0; k < 3; k++) A[i * 8 + 5 + k] = e[k]; } }
-    const I0 = Uint32Array.from(p.getIndices().getArray()); let [I] = MeshoptSimplifier.simplifyWithAttributes(I0, P, 3, A, 8, [.3, .3, .3, .6, .6, .5, .5, .5], null, c[1] * 3, 1, []);
+    const I0 = Uint32Array.from(p.getIndices().getArray()); let [I] = MeshoptSimplifier.simplifyWithAttributes(I0, P, 3, A, 8, [.3, .3, .3, .6, .6, .5, .5, .5], null, Math.min(c[1] * 3, I0.length), 1, []);
     if (I.length > c[1] * 4.5) [I] = MeshoptSimplifier.simplifySloppy(I0, P, 3, null, c[1] * 3, .08);
     p.setIndices(ac('SCALAR', I)); const nome = c[0] + lado, filho = d.createNode(nome).setMesh(d.createMesh(nome).addPrimitive(p)).setSkin(pele); (pai || R.listScenes()[0]).addChild(filho); depois += conta(p); console.log(' ', nome.padEnd(18), String(conta(p)).padStart(6), 'tri');
   } malha.dispose(); no.dispose();
